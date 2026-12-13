@@ -1,0 +1,53 @@
+# Temporary development instructions (never commit)
+/REQUIREMENTS.md
+/DESIGN.md
+
+# Gradle and Java build outputs
+.gradle/
+**/build/
+out/
+*.class
+*.hprof
+hs_err_pid*.log
+replay_pid*.log
+
+# IDE local settings
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Local runtime data and secrets
+*.log
+# 원본과 기대값을 함께 배포하는 합성 WAS 회귀 자료(QA-15)
+!/src/test/resources/io/javaprivacykit/fixtures/was-mixed-30-events.log
+!/src/test/resources/io/javaprivacykit/fixtures/was-mixed-30-protected.log
+!/src/test/resources/io/javaprivacykit/fixtures/was-mixed-30-protected-default.log
+.env
+.env.*
+!.env.example
+*.jks
+*.p12
+*.pfx
+*.key
+*.pem
+/jpk.yml
+/jpk.local.yml
+/jpk-data/
+# JPK 홈 디렉터리(설정·관리자 검증값·키·백업·감사·상태, D-19)는 저장소에 넣지 않는다.
+/jpk-home/
+**/jpk-home/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# JAR는 저장소에 넣지 않는다(빌드 산출물·PoC 대상 라이브러리). 추적하는 JAR는 Gradle Wrapper 하나뿐이다.
+# 아카이브(JAR/ZIP) 검사용 테스트 입력은 바이너리를 커밋하지 않고 테스트 실행 중 생성한다(KR-11과 같은 원칙).
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local development and QA evidence (not product sources)
+/internal/

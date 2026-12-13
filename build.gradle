@@ -1,0 +1,254 @@
+// Java Privacy Kit 루트(제품) 빌드.
+// - 산출물: Java 8 클래스 규격(major 52) 단일 JAR. 런타임 외부 의존성 없음(BASE-02, BASE-03).
+// - 빌드 JVM(Gradle 9.x, JDK 17+)과 제품 컴파일·실행 JVM(Java 8 toolchain)을 구분한다(BASE-06, D-05).
+// - 모든 문자셋은 UTF-8로 명시 고정한다(AGENTS.md 구현 규율).
+plugins {
+    id 'java'
+}
+
+// 기본 Java 패키지와 같은 group(JCK 관례: io.javacryptokit ↔ io.javaprivacykit)
+group = 'io.javaprivacykit'
+version = '0.1.0'
+
+java {
+    toolchain {
+        // 실제 JDK 8 javac와 rt.jar로 컴파일한다(최신 javac의 --release 8 제거 예정 위험 회피).
+        languageVersion = JavaLanguageVersion.of(8)
+    }
+}
+
+repositories {
+    // 테스트 전용 라이브러리 저장소. 제품 JAR에는 어떤 외부 라이브러리도 들어가지 않는다.
+    mavenCentral()
+}
+
+dependencies {
+    // [테스트 전용] JUnit 6은 Java 17 이상 필요 → Java 8 실행 호환을 위해 5.x 최신판 고정
+    testImplementation platform('org.junit:junit-bom:5.14.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // OS 로캘과 무관하게 한글 주석·메시지를 UTF-8로 컴파일
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.docEncoding = 'UTF-8'
+}
+
+tasks.withType(ProcessResources).configureEach {
+    filteringCharset = 'UTF-8'
+}
+
+// 버전 리소스에 프로젝트 버전을 채운다(현재 시각 등 재현 불가능한 값은 넣지 않음, D-23).
+tasks.named('processResources', ProcessResources) {
+    def productVersion = project.version.toString()
+    inputs.property('productVersion', productVersion)
+    filesMatching('io/javaprivacykit/version.properties') {
+        expand(productVersion: productVersion)
+    }
+}
+
+// 재현 가능 빌드(D-23): 아카이브 항목 시각·순서를 고정해 같은 소스에서 같은 JAR가 나오게 한다.
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // CI 실행 매트릭스: -PtestJavaVersion=N 이면 Java 8로 컴파일한 같은 클래스를 Java N 런타임에서 시험한다(미지정 시 Java 8 toolchain).
+    if (project.hasProperty('testJavaVersion')) {
+        javaLauncher = javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(project.property('testJavaVersion').toString() as int)
+        }
+    }
+    // 테스트 JVM의 문자셋·표준 출력 인코딩·로캘을 고정(한글 메시지 검증이 OS와 무관하게 같은 결과)
+    systemProperty 'file.encoding', 'UTF-8'
+    systemProperty 'user.language', 'ko'
+    systemProperty 'user.country', 'KR'
+    jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8',
+            '-Dsun.stdout.encoding=UTF-8', '-Dsun.stderr.encoding=UTF-8'
+}
+
+jar {
+    archiveBaseName = 'java-privacy-kit'
+    manifest {
+        attributes(
+            // java -jar 로 실행되는 CLI 진입점
+            'Main-Class': 'io.javaprivacykit.cli.JpkCli',
+            // 제품명·제작자(저작권 관리, 명의는 사용자 최종 확인 전제)
+            'Implementation-Title': 'Java Privacy Kit',
+            'Implementation-Vendor': 'UtiliLabs',
+            'Implementation-Version': project.version,
+            // JPMS 사용자용 안정 모듈 이름(P-02). 같은 JAR에서 Agent 진입점도 제공한다.
+            // Launcher-Agent-Class는 쓰지 않는다(CLI 실행 시 Agent 자동 시작 금지, BASE-02).
+            'Premain-Class': 'io.javaprivacykit.agent.JpkAgent',
+            'Automatic-Module-Name': 'io.javaprivacykit',
+            'Built-For-Java': '8+'
+        )
+    }
+    // 배포 JAR에 Apache-2.0 전문과 NOTICE를 포함한다(META-INF/LICENSE, META-INF/NOTICE).
+    from(rootProject.layout.projectDirectory) {
+        include 'LICENSE', 'NOTICE'
+        into 'META-INF'
+    }
+}
+
+// 배포 JAR 구성 검사(BASE-02/03/06, QA-11): 제품 패키지와 META-INF만 포함, 모든 클래스는 Java 8(major 52).
+// 외부 라이브러리·테스트 클래스·다른 버전 클래스가 섞이면 빌드를 실패시킨다.
+tasks.register('verifyJar') {
+    group = 'verification'
+    description = '배포 JAR 항목과 클래스 버전(major 52)을 검사한다'
+    def jarFile = tasks.named('jar').flatMap { it.archiveFile }
+    inputs.file(jarFile)
+    def defaultPath = 'io/javaprivacykit/config/'
+    // 내장 기본 YAML은 정확히 2개(CFG-01/12): 독립 API(api)와 CLI·Agent 공통 운영(cli). Agent 전용 기본 YAML 금지.
+    def scopes = ['api', 'cli']
+    inputs.files(scopes.collect { file("src/main/resources/${defaultPath}${it}-default.yml") })
+    doLast {
+        def problems = []
+        def zip = new java.util.zip.ZipFile(jarFile.get().asFile)
+        try {
+            def defaults = []
+            zip.entries().each { e ->
+                String n = e.name
+                if (n.startsWith(defaultPath) && n.endsWith('.yml')) {
+                    defaults << n
+                }
+                boolean allowed = n == 'io/' || n.startsWith('io/javaprivacykit/') || n.startsWith('META-INF/')
+                if (!allowed) {
+                    problems << "unexpected entry: ${n}"
+                }
+                if (n.endsWith('.class')) {
+                    def input = zip.getInputStream(e)
+                    try {
+                        byte[] head = new byte[8]
+                        int read = input.read(head)
+                        int major = ((head[6] & 0xff) << 8) | (head[7] & 0xff)
+                        if (read < 8 || major != 52) {
+                            problems << "class is not Java 8 (major ${major}): ${n}"
+                        }
+                    } finally {
+                        input.close()
+                    }
+                }
+            }
+            def expectedDefaults = scopes.collect { "${defaultPath}${it}-default.yml".toString() }
+            if (defaults.sort() != expectedDefaults.sort()) {
+                problems << "built-in default YAML set must be exactly ${expectedDefaults}: ${defaults}"
+            }
+            // 저작권 파일과 Manifest 제품 정보 확인
+            scopes.each { scope ->
+                def resource = "${defaultPath}${scope}-default.yml"
+                def entry = zip.getEntry(resource)
+                if (entry == null || !zip.getInputStream(entry).withCloseable { input ->
+                    java.util.Arrays.equals(input.bytes, file("src/main/resources/${resource}").bytes)
+                }) {
+                    problems << "missing or changed default YAML: ${resource}"
+                }
+            }
+            ['META-INF/LICENSE', 'META-INF/NOTICE'].each { required ->
+                if (zip.getEntry(required) == null) {
+                    problems << "missing ${required}"
+                }
+            }
+            def mf = new java.util.jar.Manifest(zip.getInputStream(zip.getEntry('META-INF/MANIFEST.MF')))
+            def attrs = mf.mainAttributes
+            if (attrs.getValue('Implementation-Title') != 'Java Privacy Kit') {
+                problems << 'manifest Implementation-Title must be "Java Privacy Kit"'
+            }
+            if (attrs.getValue('Implementation-Vendor') != 'UtiliLabs') {
+                problems << 'manifest Implementation-Vendor must be "UtiliLabs"'
+            }
+            if (attrs.getValue('Main-Class') != 'io.javaprivacykit.cli.JpkCli') {
+                problems << 'manifest Main-Class mismatch'
+            }
+            if (attrs.getValue('Launcher-Agent-Class') != null) {
+                problems << 'Launcher-Agent-Class must not be set (BASE-02)'
+            }
+            if (attrs.getValue('Premain-Class') != 'io.javaprivacykit.agent.JpkAgent'
+                    || zip.getEntry('io/javaprivacykit/agent/JpkAgent.class') == null) {
+                problems << 'Premain-Class mismatch or missing agent entry'
+            }
+        } finally {
+            zip.close()
+        }
+        if (!problems.isEmpty()) {
+            // 태스크 실패로 빌드를 중단한다(IDE의 Groovy 해석기에서도 확인 가능한 표준 예외 사용).
+            throw new IllegalStateException('JAR verification failed:\n' + problems.join('\n'))
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyJar')
+}
+
+tasks.named('test', Test) {
+    // 실제 배포 JAR을 새 JVM에 -javaagent로 로드하는 회귀 검증에 사용한다.
+    def productJar = tasks.named('jar').flatMap { it.archiveFile }
+    dependsOn tasks.named('jar')
+    inputs.file(productJar)
+    doFirst {
+        systemProperty 'jpk.test.jar', productJar.get().asFile.absolutePath
+    }
+}
+
+// 공통 포맷 편집 정본은 api-default.yml. CLI 및 문서 사본의 포맷/ID 불일치를 빌드 전에 차단한다.
+// 런타임 YAML 로더가 DSL·중복 키·정책 제한도 별도로 검사한다.
+tasks.register('verifyDefaultFormats') {
+    def base = file('src/main/resources/io/javaprivacykit/config/api-default.yml')
+    def cli = file('src/main/resources/io/javaprivacykit/config/cli-default.yml')
+    def doc = file('doc/config/jpk-default.yml')
+    def catalog = file('src/main/resources/io/javaprivacykit/catalog/types.tsv')
+    inputs.files(base, cli, doc, catalog)
+    doLast {
+        def extract = { f ->
+            def lines = f.readLines('UTF-8')
+            def start = lines.indexOf('  formats:')
+            if (start < 0) throw new GradleException('missing policy.formats: ' + f.name)
+            def map = [:]
+            for (int i = start + 1; i < lines.size(); i++) {
+                def line = lines[i]
+                if (line.trim().isEmpty() || line.trim().startsWith('#')) continue
+                if (!line.startsWith('    ')) break
+                def matcher = line =~ /^    ([A-Z][A-Z0-9_]*): (.+)$/
+                if (!matcher.matches() || map.containsKey(matcher[0][1])) throw new GradleException('invalid format map: ' + f.name)
+                map[matcher[0][1]] = matcher[0][2]
+            }
+            map
+        }
+        def a = extract(base)
+        def ids = catalog.readLines('UTF-8').findAll { it && !it.startsWith('#') }.collect { it.split('\t')[0] } as Set
+        def presetBlock = { f -> def m = (f.getText('UTF-8') =~ /(?m)^presetDefinitions:\r?\n(?:[ ]+[^\r\n]+\r?\n)+/); if (!m.find()) throw new GradleException('missing preset definitions'); m.group() }
+        if (a.size() != 137 || a.keySet() != ids || a != extract(cli) || presetBlock(base) != presetBlock(cli) || !Arrays.equals(base.bytes, doc.bytes))
+            throw new GradleException('default format scope/catalog/document mismatch')
+    }
+}
+tasks.named('processResources') { dependsOn tasks.named('verifyDefaultFormats') }
+
+// 편집 정본의 공통 포맷 맵만 CLI에 동기화한다. 다른 운영 기본값은 유지한다.
+tasks.register('syncDefaultFormats') {
+    doLast {
+        def api = file('src/main/resources/io/javaprivacykit/config/api-default.yml')
+        def cli = file('src/main/resources/io/javaprivacykit/config/cli-default.yml')
+        def doc = file('doc/config/jpk-default.yml')
+        def mapPattern = ~/(?m)^  formats:\r?\n(?:    [^\r\n]+\r?\n)+/
+        def m = mapPattern.matcher(api.getText('UTF-8'))
+        if (!m.find()) throw new GradleException('missing API format map')
+        def canonical = m.group()
+        def c = mapPattern.matcher(cli.getText('UTF-8'))
+        if (!c.find()) throw new GradleException('missing CLI format map')
+        cli.setText(c.replaceFirst(java.util.regex.Matcher.quoteReplacement(canonical)), 'UTF-8')
+        def pp = ~/(?m)^presetDefinitions:\r?\n(?:[ ]+[^\r\n]+\r?\n)+/
+        def pm = pp.matcher(api.getText('UTF-8')); if (!pm.find()) throw new GradleException('missing preset definitions')
+        def cm = pp.matcher(cli.getText('UTF-8')); if (!cm.find()) throw new GradleException('missing CLI preset definitions')
+        cli.setText(cm.replaceFirst(java.util.regex.Matcher.quoteReplacement(pm.group())), 'UTF-8')
+        doc.bytes = api.bytes
+    }
+}

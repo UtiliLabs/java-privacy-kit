@@ -1,0 +1,7 @@
+# FINANCE 정책을 상속하고 문맥 검색 거리만 조정
+profiles:
+  - id: DEMO_FINANCE
+    extends: FINANCE
+    overrides:
+      detection:
+        contextAfter: 13

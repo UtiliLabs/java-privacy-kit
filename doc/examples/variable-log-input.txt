@@ -1,0 +1,9 @@
+INFO ref=QX-1234 status=OK
+DEBUG worker=LONG ref : QX-12 status=OK
+WARN trace=OTHER ref=QX-1234567 ref=QX-99
+INFO otherref=QX-1234 status=OK
+INFO worker=A ID<ABC123> status=OK
+DEBUG worker=LONGER ID<AB12CD34> status=OK
+TRX|AA|135792|OK
+TRX|LONGER|246810|OK
+HDR|AA|135792|OK

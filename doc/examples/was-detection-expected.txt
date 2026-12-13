@@ -1,0 +1,3 @@
+INFO partner_ref=[REDACTED] staff=[REDACTED] contract=[REDACTED] 정산참조 [REDACTED] status=OK
+INFO password=[REDACTED] order=ORD-8241 job=done
+INFO job=STF-123456 version=2.7.1 status=OK

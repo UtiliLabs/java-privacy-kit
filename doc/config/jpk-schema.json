@@ -1,0 +1,2510 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/UtiliLabs/java-privacy-kit/doc/config/jpk-schema.json",
+  "title": "Java Privacy Kit jpk.yml",
+  "description": "JPK 설정 파일 스키마. 정책 충돌·정규식 안전성·노출 상한은 JPK 엔진(config validate)이 추가로 검증합니다.",
+  "x-jpk-schema-version": 1,
+  "x-jpk-product-version": "0.1.0",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "description": "설정 스키마 버전(현재 1)",
+      "x-description-en": "Configuration schema version (currently 1)",
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 1,
+      "default": 1
+    },
+    "revision": {
+      "description": "설정 리비전(CLI 관리 저장 시 자동 증가, 직접 수정하지 않음)",
+      "x-description-en": "Configuration revision (incremented by managed CLI saves; do not edit)",
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "default": 0
+    },
+    "detection": {
+      "description": "탐지 설정",
+      "x-description-en": "Detection settings",
+      "type": ["object", "null"],
+      "properties": {
+        "enabled": {
+          "description": "일반 탐지 전체 활성 상태(관리형 필수 보호층은 유지)",
+          "x-description-en": "Enable general detection (managed mandatory protection stays active)",
+          "type": ["boolean", "null"],
+          "default": true
+        },
+        "mode": {
+          "description": "탐지 모드(PRECISION=오탐 최소, BALANCED=기본, PROTECTION=미탐 최소). 비우면 프리셋 권장 모드, 없으면 BALANCED",
+          "x-description-en": "Detection mode (PRECISION, BALANCED, PROTECTION). Empty uses the preset's preferred mode or BALANCED",
+          "anyOf": [{
+            "enum": ["PRECISION", "BALANCED", "PROTECTION", null]
+          }, {
+            "type": "string",
+            "pattern": "^\\s*(?:[Pp][Rr][Ee][Cc][Ii][Ss][Ii][Oo][Nn]|[Bb][Aa][Ll][Aa][Nn][Cc][Ee][Dd]|[Pp][Rr][Oo][Tt][Ee][Cc][Tt][Ii][Oo][Nn])\\s*$"
+          }]
+        },
+        "automatic": {
+          "description": "자동 탐지 실행 여부(끄더라도 강제 규칙은 동작)",
+          "x-description-en": "Run automatic detection (forced rules still run when off)",
+          "type": ["boolean", "null"],
+          "default": true
+        },
+        "forced": {
+          "description": "사용자 강제 규칙 실행 여부",
+          "x-description-en": "Run user-defined forced rules",
+          "type": ["boolean", "null"],
+          "default": true
+        },
+        "contextBefore": {
+          "description": "문맥 키워드를 찾는 후보 앞쪽 거리(문자)",
+          "x-description-en": "Context keyword distance before a candidate (chars)",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 256,
+          "default": 24
+        },
+        "contextAfter": {
+          "description": "문맥 키워드를 찾는 후보 뒤쪽 거리(문자)",
+          "x-description-en": "Context keyword distance after a candidate (chars)",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 256,
+          "default": 8
+        },
+        "maxInputChars": {
+          "description": "한 번에 검사할 최대 문자 수(초과분은 검사 불완전으로 안전 대체)",
+          "x-description-en": "Maximum characters scanned per call (the rest is replaced safely as incomplete)",
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 2147483647,
+          "default": 16777216
+        },
+        "enable": {
+          "description": "추가로 켤 유형(기본 비활성 옵트인 유형, 예: TRANSACTION_ID, FILE_PATH)",
+          "x-description-en": "Additional types to enable (opt-in types such as TRANSACTION_ID, FILE_PATH)",
+          "type": ["array", "null"],
+          "items": {
+            "type": "string",
+            "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+          },
+          "default": [],
+          "x-example-yaml": "[TRANSACTION_ID]"
+        },
+        "disable": {
+          "description": "끌 유형(필수 보호층 유형은 끌 수 없음)",
+          "x-description-en": "Types to disable (mandatory types cannot be disabled)",
+          "type": ["array", "null"],
+          "items": {
+            "type": "string",
+            "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+          },
+          "default": [],
+          "x-example-yaml": "[POSTAL_CODE]"
+        },
+        "contextKeywords": {
+          "description": "사용자 문맥 키워드(후보 근처에 있으면 해당 유형 근거)",
+          "x-description-en": "User context keywords (evidence for the type when near a candidate)",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "properties": {
+              "keyword": {
+                "description": "키워드(2~64자)",
+                "x-description-en": "Keyword (2-64 chars)",
+                "type": ["string", "number", "boolean", "null"]
+              },
+              "type": {
+                "description": "유형 ID",
+                "x-description-en": "Type ID",
+                "type": ["string", "number", "boolean", "null"]
+              }
+            },
+            "additionalProperties": false
+          },
+          "x-example-yaml": "- keyword: 회원번호\n  type: MEMBER_ID"
+        },
+        "fieldKeys": {
+          "description": "사용자 필드 키 정규식(JSON 키·XML 요소·컬럼명 전체 일치 → 유형)",
+          "x-description-en": "User field key patterns (JSON key, XML element or column name full match -> type)",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "description": "키 정규식(공통 안전 엔진)",
+                "x-description-en": "Key regular expression (common safe engine)",
+                "type": ["string", "number", "boolean", "null"]
+              },
+              "type": {
+                "description": "유형 ID",
+                "x-description-en": "Type ID",
+                "type": ["string", "number", "boolean", "null"]
+              }
+            },
+            "additionalProperties": false
+          },
+          "x-example-yaml": "- pattern: '(?i)cust_?no'\n  type: CUSTOMER_ID"
+        }
+      },
+      "additionalProperties": false
+    },
+    "presetDefinitions": {
+      "description": "내장 프리셋 정책 데이터(배포 정본; 사용자 변경은 policy 사용)",
+      "x-description-en": "Built-in preset policy definitions (distribution-owned; use policy for overrides)",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "고유 ID([A-Z][A-Z0-9_]{1,63})",
+            "x-description-en": "Unique ID ([A-Z][A-Z0-9_]{1,63})",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "enable": {
+            "description": "활성 유형",
+            "x-description-en": "Enabled types",
+            "type": ["array", "null"],
+            "items": {
+              "type": "string",
+              "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+            }
+          },
+          "strengthenTypes": {
+            "description": "강화 유형",
+            "x-description-en": "Strengthened types",
+            "type": ["array", "null"],
+            "items": {
+              "type": "string",
+              "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+            }
+          },
+          "strengthenCategories": {
+            "description": "강화 분류",
+            "x-description-en": "Strengthened legal categories",
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            }
+          },
+          "strengthenGroups": {
+            "description": "강화 그룹",
+            "x-description-en": "Strengthened groups",
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            }
+          },
+          "formats": {
+            "description": "프리셋 포맷",
+            "x-description-en": "Preset formats",
+            "type": ["object", "null"],
+            "propertyNames": {
+              "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+            },
+            "additionalProperties": {
+              "type": ["string", "null"]
+            }
+          },
+          "mode": {
+            "description": "권장 모드",
+            "x-description-en": "Preferred mode",
+            "anyOf": [{
+              "enum": ["PRECISION", "BALANCED", "PROTECTION", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Pp][Rr][Ee][Cc][Ii][Ss][Ii][Oo][Nn]|[Bb][Aa][Ll][Aa][Nn][Cc][Ee][Dd]|[Pp][Rr][Oo][Tt][Ee][Cc][Tt][Ii][Oo][Nn])\\s*$"
+            }]
+          },
+          "detectNonMandatory": {
+            "description": "비필수 탐지 전용",
+            "x-description-en": "Detect nonmandatory types",
+            "type": ["boolean", "null"]
+          },
+          "strengthenAll": {
+            "description": "전체 강화",
+            "x-description-en": "Strengthen all",
+            "type": ["boolean", "null"]
+          },
+          "enableOptIn": {
+            "description": "옵트인 활성",
+            "x-description-en": "Enable opt-in types",
+            "type": ["boolean", "null"]
+          },
+          "fullMaskNonSecrets": {
+            "description": "비인증 유형 전체 가림",
+            "x-description-en": "Full mask non-secret types",
+            "type": ["boolean", "null"]
+          }
+        },
+        "additionalProperties": false,
+        "required": ["id"]
+      }
+    },
+    "policy": {
+      "description": "보호 정책",
+      "x-description-en": "Protection policy",
+      "type": ["object", "null"],
+      "properties": {
+        "preset": {
+          "description": "업무 프리셋(DEFAULT, WAS_LOG, FINANCE, MEDICAL, HR, SECRET, AUDIT, STRICT)",
+          "x-description-en": "Business preset (DEFAULT, WAS_LOG, FINANCE, MEDICAL, HR, SECRET, AUDIT, STRICT)",
+          "anyOf": [{
+            "enum": ["DEFAULT", "WAS_LOG", "FINANCE", "MEDICAL", "HR", "SECRET", "AUDIT", "STRICT", null]
+          }, {
+            "type": "string",
+            "pattern": "^\\s*(?:[Dd][Ee][Ff][Aa][Uu][Ll][Tt]|[Ww][Aa][Ss]_[Ll][Oo][Gg]|[Ff][Ii][Nn][Aa][Nn][Cc][Ee]|[Mm][Ee][Dd][Ii][Cc][Aa][Ll]|[Hh][Rr]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Aa][Uu][Dd][Ii][Tt]|[Ss][Tt][Rr][Ii][Cc][Tt])\\s*$"
+          }],
+          "default": "DEFAULT"
+        },
+        "actions": {
+          "description": "유형별 보호 액션(필수 보호층의 비보호 액션은 보호로 올라감)",
+          "x-description-en": "Protection action per type (non-protecting actions on mandatory types are raised)",
+          "type": ["object", "null"],
+          "propertyNames": {
+            "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+          },
+          "additionalProperties": {
+            "anyOf": [{
+              "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+            }]
+          },
+          "x-example-yaml": "EMAIL: HMAC"
+        },
+        "formats": {
+          "description": "유형별 마스킹 표현식(PROT-04 문법, 유형별 노출 상한 검증)",
+          "x-description-en": "Mask expression per type (PROT-04 syntax, exposure caps validated)",
+          "type": ["object", "null"],
+          "propertyNames": {
+            "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+          },
+          "additionalProperties": {
+            "type": ["string", "null"]
+          },
+          "x-example-yaml": "CARD_PAN: 'KEEP_LAST:4'"
+        },
+        "excludeRules": {
+          "description": "보호 단계에서 제외할 내장 규칙 ID(비필수 유형만, 탐지 결과는 유지)",
+          "x-description-en": "Built-in rule IDs excluded from protection (non-mandatory only, findings still reported)",
+          "type": ["array", "null"],
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "disableRuleGroups": {
+          "description": "끌 내장 그룹(NUMBER, TOKEN, SYSTEM, FIELD, KOREAN) 또는 등록한 강제 규칙 그룹(rules[].group). 정규식 캡처 그룹 제외, 필수 규칙 유지",
+          "x-description-en": "Disable built-in groups (NUMBER, TOKEN, SYSTEM, FIELD, KOREAN) or registered forced rule groups (rules[].group), not capture groups; mandatory rules stay active",
+          "type": ["array", "null"],
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "ruleOverrides": {
+          "description": "ID별 내장 규칙 설정(필수 규칙은 비활성화할 수 없음)",
+          "x-description-en": "Built-in rule settings by ID (mandatory rules cannot be disabled)",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "rule list에 표시되는 정확한 내장 ID",
+                "x-description-en": "Exact built-in ID from rule list",
+                "type": ["string", "number", "boolean", "null"]
+              },
+              "enabled": {
+                "description": "탐지 여부(그룹보다 우선, 생략 시 상속)",
+                "x-description-en": "Detection toggle (overrides group)",
+                "type": ["boolean", "null"]
+              },
+              "priority": {
+                "description": "동일 구간의 우선순위",
+                "x-description-en": "Priority for identical spans",
+                "type": ["integer", "null"],
+                "minimum": -2147483648,
+                "maximum": 2147483647,
+                "default": 0
+              },
+              "action": {
+                "description": "보호 액션(생략 시 유형 정책)",
+                "x-description-en": "Protection action (defaults to the type policy)",
+                "anyOf": [{
+                  "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+                }, {
+                  "type": "string",
+                  "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+                }]
+              },
+              "format": {
+                "description": "규칙별 마스킹 포맷",
+                "x-description-en": "Rule-specific mask format",
+                "type": ["string", "number", "boolean", "null"]
+              },
+              "excludePatterns": {
+                "description": "내장 규칙별 후보 전체 일치 제외 정규식(비필수만)",
+                "x-description-en": "Built-in rule full-match candidate exclusions (non-mandatory only)",
+                "type": ["array", "null"],
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "remove": {
+                "description": "ID 설정을 제거하고 내장값 복원",
+                "x-description-en": "Remove the override for this ID",
+                "type": ["boolean", "null"],
+                "default": false
+              }
+            },
+            "additionalProperties": false,
+            "required": ["id"]
+          },
+          "x-example-yaml": "- id: PHONE_MOBILE.pattern\n  enabled: false"
+        }
+      },
+      "additionalProperties": false
+    },
+    "protect": {
+      "description": "보호 실행 옵션",
+      "x-description-en": "Protection options",
+      "type": ["object", "null"],
+      "properties": {
+        "failClosed": {
+          "description": "검사하지 못한 구간을 안전 표식으로 대체(끄면 원문이 남을 수 있음)",
+          "x-description-en": "Replace unscanned parts with a safe marker (off may leave raw text)",
+          "type": ["boolean", "null"],
+          "default": true
+        },
+        "recheck": {
+          "description": "보호 후 남은 개인정보 재검사",
+          "x-description-en": "Recheck the output for residual personal data",
+          "type": ["boolean", "null"],
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "patterns": {
+      "description": "사용자 자동 탐지 패턴(id별 병합, remove: true로 삭제)",
+      "x-description-en": "User detection patterns (merged by id, remove: true deletes)",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "패턴 ID([A-Z][A-Z0-9_]{1,63})",
+            "x-description-en": "Pattern ID ([A-Z][A-Z0-9_]{1,63})",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "name": {
+            "description": "패턴 이름",
+            "x-description-en": "Pattern name",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "description": {
+            "description": "패턴 설명",
+            "x-description-en": "Pattern description",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "createdRevision": {
+            "description": "관리 저장소 최초 작성 revision",
+            "x-description-en": "Managed creation revision",
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "updatedRevision": {
+            "description": "규칙 최종 변경 revision",
+            "x-description-en": "Last managed change revision",
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "source": {
+            "description": "관리 저장소의 마지막 변경 출처",
+            "x-description-en": "Source of last managed change",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "type": {
+            "description": "유형 ID(내장 또는 사용자 정의)",
+            "x-description-en": "Type ID (built-in or user-defined)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "pattern": {
+            "description": "정규식(작은따옴표 권장: '\\d{4}')",
+            "x-description-en": "Regular expression (single quotes recommended)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "group": {
+            "description": "탐지 구간 그룹(번호·이름, 기본 전체 일치)",
+            "x-description-en": "Group used as the finding (number or name)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "validator": {
+            "description": "내장 검증기(rule validators로 목록 확인)",
+            "x-description-en": "Built-in validator (see rule validators)",
+            "anyOf": [{
+              "enum": ["NONE", "LUHN", "RRN", "FOREIGNER_RRN", "BRN", "CRN", "IBAN", "VIN", "DATE", "IPV4", "IPV6", "EMAIL", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Nn][Oo][Nn][Ee]|[Ll][Uu][Hh][Nn]|[Rr][Rr][Nn]|[Ff][Oo][Rr][Ee][Ii][Gg][Nn][Ee][Rr]_[Rr][Rr][Nn]|[Bb][Rr][Nn]|[Cc][Rr][Nn]|[Ii][Bb][Aa][Nn]|[Vv][Ii][Nn]|[Dd][Aa][Tt][Ee]|[Ii][Pp][Vv]4|[Ii][Pp][Vv]6|[Ee][Mm][Aa][Ii][Ll])\\s*$"
+            }],
+            "default": "NONE"
+          },
+          "context": {
+            "description": "문맥 키워드(+20점)",
+            "x-description-en": "Context keywords (+20)",
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "negative": {
+            "description": "부정 키워드(-40점)",
+            "x-description-en": "Negative keywords (-40)",
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "excludePatterns": {
+            "description": "패턴별 후보 전체 일치 제외 정규식(비필수만)",
+            "x-description-en": "Per-pattern full-match candidate exclusions (non-mandatory only)",
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "contextRequired": {
+            "description": "문맥 키워드가 없으면 보고하지 않음",
+            "x-description-en": "Report only with a context keyword",
+            "type": ["boolean", "null"],
+            "default": false
+          },
+          "score": {
+            "description": "기본 점수(모드 임계: PRECISION 85, BALANCED 65, PROTECTION 40; 강화 유형은 40)",
+            "x-description-en": "Base score (thresholds: PRECISION 85, BALANCED 65, PROTECTION 40; strengthened types 40)",
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 100,
+            "default": 70
+          },
+          "priority": {
+            "description": "우선순위(높을수록 먼저)",
+            "x-description-en": "Priority (higher first)",
+            "type": ["integer", "null"],
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "default": 0
+          },
+          "enabled": {
+            "description": "활성 여부",
+            "x-description-en": "Enabled",
+            "type": ["boolean", "null"],
+            "default": true
+          },
+          "action": {
+            "description": "패턴별 보호 액션(없으면 유형 정책)",
+            "x-description-en": "Per-pattern action (default: type policy)",
+            "anyOf": [{
+              "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+            }]
+          },
+          "format": {
+            "description": "패턴별 마스킹 표현식",
+            "x-description-en": "Per-pattern mask expression",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "remove": {
+            "description": "병합 시 이 id를 삭제",
+            "x-description-en": "Delete this id when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": ["id"]
+      },
+      "x-example-yaml": "- id: MEMBER_NO\n  type: MEMBER_NO\n  pattern: 'M-\\d{8}'\n  context: [회원]"
+    },
+    "rules": {
+      "description": "강제 탐지 규칙(자동 탐지와 독립, id별 병합)",
+      "x-description-en": "Forced detection rules (independent of automatic detection)",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "규칙 ID",
+            "x-description-en": "Rule ID",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "name": {
+            "description": "규칙 이름",
+            "x-description-en": "Rule name",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "description": {
+            "description": "규칙 설명",
+            "x-description-en": "Rule description",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "createdRevision": {
+            "description": "관리 저장소 최초 작성 revision",
+            "x-description-en": "Managed creation revision",
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "updatedRevision": {
+            "description": "규칙 최종 변경 revision",
+            "x-description-en": "Last managed change revision",
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "source": {
+            "description": "관리 저장소의 마지막 변경 출처",
+            "x-description-en": "Source of last managed change",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "group": {
+            "description": "규칙 그룹(그룹 일괄 활성화·검색)",
+            "x-description-en": "Rule group (bulk enable/search)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "type": {
+            "description": "유형 ID",
+            "x-description-en": "Type ID",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "anchor": {
+            "description": "시작 문자열",
+            "x-description-en": "Start anchor",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "pattern": {
+            "description": "정규식(시작 문자열과 함께 쓰면 바로 뒤에서 일치)",
+            "x-description-en": "Regular expression",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "targetGroup": {
+            "description": "정규식 규칙의 보호 그룹(번호·이름)",
+            "x-description-en": "Protected group of a pattern rule",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "steps": {
+            "description": "단계(skip·expect·expectClass·notExpect·notClass·target·targetMin/targetMax·until·or)",
+            "x-description-en": "Steps",
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "skip": {
+                  "description": "건너뛸 단위 수",
+                  "x-description-en": "Units to skip",
+                  "type": ["integer", "null"],
+                  "minimum": 0,
+                  "maximum": 4096
+                },
+                "expect": {
+                  "description": "이 위치에 와야 하는 문자열",
+                  "x-description-en": "Literal that must follow",
+                  "type": ["string", "number", "boolean", "null"]
+                },
+                "expectClass": {
+                  "description": "이 위치에 와야 하는 문자 클래스(count개)",
+                  "x-description-en": "Character class that must follow (count)",
+                  "anyOf": [{
+                    "enum": ["ANY", "DIGIT", "ALPHA", "ALNUM", "HANGUL", "NON_SPACE", null]
+                  }, {
+                    "type": "string",
+                    "pattern": "^\\s*(?:[Aa][Nn][Yy]|[Dd][Ii][Gg][Ii][Tt]|[Aa][Ll][Pp][Hh][Aa]|[Aa][Ll][Nn][Uu][Mm]|[Hh][Aa][Nn][Gg][Uu][Ll]|[Nn][Oo][Nn]_[Ss][Pp][Aa][Cc][Ee])\\s*$"
+                  }]
+                },
+                "count": {
+                  "description": "expectClass 개수",
+                  "x-description-en": "Count for expectClass",
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 4096
+                },
+                "notExpect": {
+                  "description": "이 위치에 오면 안 되는 문자열",
+                  "x-description-en": "Literal that must not follow",
+                  "type": ["string", "number", "boolean", "null"]
+                },
+                "notClass": {
+                  "description": "이 위치에 오면 안 되는 문자 클래스",
+                  "x-description-en": "Character class that must not follow",
+                  "anyOf": [{
+                    "enum": ["ANY", "DIGIT", "ALPHA", "ALNUM", "HANGUL", "NON_SPACE", null]
+                  }, {
+                    "type": "string",
+                    "pattern": "^\\s*(?:[Aa][Nn][Yy]|[Dd][Ii][Gg][Ii][Tt]|[Aa][Ll][Pp][Hh][Aa]|[Aa][Ll][Nn][Uu][Mm]|[Hh][Aa][Nn][Gg][Uu][Ll]|[Nn][Oo][Nn]_[Ss][Pp][Aa][Cc][Ee])\\s*$"
+                  }]
+                },
+                "target": {
+                  "description": "보호할 고정 길이",
+                  "x-description-en": "Fixed target length",
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 4096
+                },
+                "targetMin": {
+                  "description": "가변 대상 최소 길이",
+                  "x-description-en": "Variable target minimum",
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 4096
+                },
+                "targetMax": {
+                  "description": "가변 대상 최대 길이",
+                  "x-description-en": "Variable target maximum",
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 4096
+                },
+                "class": {
+                  "description": "skip·target의 문자 클래스",
+                  "x-description-en": "Character class for skip/target",
+                  "anyOf": [{
+                    "enum": ["ANY", "DIGIT", "ALPHA", "ALNUM", "HANGUL", "NON_SPACE", null]
+                  }, {
+                    "type": "string",
+                    "pattern": "^\\s*(?:[Aa][Nn][Yy]|[Dd][Ii][Gg][Ii][Tt]|[Aa][Ll][Pp][Hh][Aa]|[Aa][Ll][Nn][Uu][Mm]|[Hh][Aa][Nn][Gg][Uu][Ll]|[Nn][Oo][Nn]_[Ss][Pp][Aa][Cc][Ee])\\s*$"
+                  }],
+                  "default": "ANY"
+                },
+                "until": {
+                  "description": "이 문자열 직전까지 보호(max 단위까지)",
+                  "x-description-en": "Protect until this literal",
+                  "type": ["string", "number", "boolean", "null"]
+                },
+                "max": {
+                  "description": "until 최대 길이",
+                  "x-description-en": "Maximum length for until",
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 4096
+                },
+                "or": {
+                  "description": "다음 대안 경로 시작(OR)",
+                  "x-description-en": "Start the next alternative (OR)",
+                  "type": ["boolean", "null"],
+                  "default": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "unit": {
+            "description": "위치 단위(CODE_POINT 또는 BYTE)",
+            "x-description-en": "Position unit",
+            "anyOf": [{
+              "enum": ["CODE_POINT", "BYTE", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Cc][Oo][Dd][Ee]_[Pp][Oo][Ii][Nn][Tt]|[Bb][Yy][Tt][Ee])\\s*$"
+            }],
+            "default": "CODE_POINT"
+          },
+          "charset": {
+            "description": "BYTE 단위 문자셋",
+            "x-description-en": "Charset for BYTE units",
+            "type": ["string", "number", "boolean", "null"],
+            "default": "UTF-8"
+          },
+          "scope": {
+            "description": "검색 범위(LINE: 줄 안, RECORD: 레코드 안, FIELD: 필드 값 안, WHOLE: 전체)",
+            "x-description-en": "Search scope (LINE, RECORD, FIELD, WHOLE)",
+            "anyOf": [{
+              "enum": ["LINE", "WHOLE", "RECORD", "FIELD", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Ll][Ii][Nn][Ee]|[Ww][Hh][Oo][Ll][Ee]|[Rr][Ee][Cc][Oo][Rr][Dd]|[Ff][Ii][Ee][Ll][Dd])\\s*$"
+            }],
+            "default": "LINE"
+          },
+          "caseInsensitive": {
+            "description": "대소문자 무시",
+            "x-description-en": "Case-insensitive",
+            "type": ["boolean", "null"],
+            "default": false
+          },
+          "match": {
+            "description": "적용 일치(all, first, nth:N)",
+            "x-description-en": "Matches to apply (all, first, nth:N)",
+            "type": ["string", "number", "boolean", "null"],
+            "default": "all"
+          },
+          "maxMatches": {
+            "description": "입력당 최대 일치 수",
+            "x-description-en": "Maximum matches per input",
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 100000,
+            "default": 10000
+          },
+          "priority": {
+            "description": "우선순위",
+            "x-description-en": "Priority",
+            "type": ["integer", "null"],
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "default": 0
+          },
+          "enabled": {
+            "description": "활성 여부",
+            "x-description-en": "Enabled",
+            "type": ["boolean", "null"],
+            "default": true
+          },
+          "expires": {
+            "description": "만료일(yyyy-MM-dd, 이후 비활성)",
+            "x-description-en": "Expiry date (yyyy-MM-dd)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "action": {
+            "description": "보호 액션",
+            "x-description-en": "Protection action",
+            "anyOf": [{
+              "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+            }],
+            "default": "MASK"
+          },
+          "format": {
+            "description": "마스킹 표현식",
+            "x-description-en": "Mask expression",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "tests": {
+            "description": "합성 테스트 케이스(input → expected)",
+            "x-description-en": "Synthetic test cases",
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "description": "입력(합성 값만)",
+                  "x-description-en": "Input (synthetic only)",
+                  "type": ["string", "number", "boolean", "null"]
+                },
+                "expected": {
+                  "description": "기대 보호 결과",
+                  "x-description-en": "Expected protected output",
+                  "type": ["string", "number", "boolean", "null"]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "remove": {
+            "description": "병합 시 이 id를 삭제",
+            "x-description-en": "Delete this id when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": ["id"]
+      },
+      "x-example-yaml": "- id: HDR_NO\n  type: CUSTOMER_ID\n  anchor: HDR\n  steps:\n    - expectClass: DIGIT\n      count: 2\n    - expect: X\n    - target: 6\n      class: DIGIT"
+    },
+    "dictionaries": {
+      "description": "사용자 사전(탐지 후보 또는 문맥 보조)",
+      "x-description-en": "User dictionaries for candidates or context",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "고유 ID([A-Z][A-Z0-9_]{1,63})",
+            "x-description-en": "Unique ID ([A-Z][A-Z0-9_]{1,63})",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "name": {
+            "description": "사전 이름",
+            "x-description-en": "Dictionary name",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "description": {
+            "description": "설명",
+            "x-description-en": "Description",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "enabled": {
+            "description": "활성 여부",
+            "x-description-en": "Enabled",
+            "type": ["boolean", "null"],
+            "default": true
+          },
+          "type": {
+            "description": "개인정보 유형 ID",
+            "x-description-en": "Privacy type ID",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "entries": {
+            "description": "합성 또는 업무 키워드 목록",
+            "x-description-en": "Synthetic or business keywords",
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "purpose": {
+            "description": "사전 사용 목적. CANDIDATE 일치는 같은 유형 CONTEXT 값이 문맥 범위에 있으면 확정, 없으면 PROTECTION 모드에서만 보고",
+            "x-description-en": "Dictionary purpose. CANDIDATE matches are confirmed with a same-type CONTEXT entry nearby; otherwise reported only in PROTECTION mode",
+            "anyOf": [{
+              "enum": ["CANDIDATE", "CONTEXT", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Cc][Aa][Nn][Dd][Ii][Dd][Aa][Tt][Ee]|[Cc][Oo][Nn][Tt][Ee][Xx][Tt])\\s*$"
+            }],
+            "default": "CANDIDATE"
+          },
+          "caseSensitive": {
+            "description": "대소문자 구분",
+            "x-description-en": "Case-sensitive",
+            "type": ["boolean", "null"],
+            "default": false
+          },
+          "matchMode": {
+            "description": "전체 입력 또는 토큰 경계 일치",
+            "x-description-en": "Whole input or token boundary match",
+            "anyOf": [{
+              "enum": ["EXACT", "BOUNDARY", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Ee][Xx][Aa][Cc][Tt]|[Bb][Oo][Uu][Nn][Dd][Aa][Rr][Yy])\\s*$"
+            }],
+            "default": "BOUNDARY"
+          },
+          "remove": {
+            "description": "ID 삭제 병합 지시",
+            "x-description-en": "Delete this ID when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          },
+          "replace": {
+            "description": "ID 항목 전체 교체 병합 지시",
+            "x-description-en": "Replace this ID when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": ["id"]
+      },
+      "x-example-yaml": "- id: MEMBER_CODES\n  type: MEMBER_ID\n  entries: [DEMO-CODE]\n  purpose: CANDIDATE"
+    },
+    "layouts": {
+      "description": "고정폭 전문 레이아웃",
+      "x-description-en": "Fixed-width record layouts",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "고유 ID([A-Z][A-Z0-9_]{1,63})",
+            "x-description-en": "Unique ID ([A-Z][A-Z0-9_]{1,63})",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "name": {
+            "description": "레이아웃 이름",
+            "x-description-en": "Layout name",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "description": {
+            "description": "설명",
+            "x-description-en": "Description",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "enabled": {
+            "description": "활성 여부",
+            "x-description-en": "Enabled",
+            "type": ["boolean", "null"],
+            "default": true
+          },
+          "charset": {
+            "description": "전문 문자셋. BYTE 단위는 ASCII 호환 문자셋만(UTF-16·UTF-32 거부)",
+            "x-description-en": "Record charset. BYTE offsets require an ASCII-compatible charset (UTF-16/UTF-32 rejected)",
+            "type": ["string", "number", "boolean", "null"],
+            "default": "UTF-8"
+          },
+          "offsetUnit": {
+            "description": "길이·시작 위치 단위",
+            "x-description-en": "Length and offset unit",
+            "anyOf": [{
+              "enum": ["CODE_POINT", "BYTE", null]
+            }, {
+              "type": "string",
+              "pattern": "^\\s*(?:[Cc][Oo][Dd][Ee]_[Pp][Oo][Ii][Nn][Tt]|[Bb][Yy][Tt][Ee])\\s*$"
+            }],
+            "default": "CODE_POINT"
+          },
+          "recordLength": {
+            "description": "레코드 길이",
+            "x-description-en": "Record length",
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 1048576
+          },
+          "selector": {
+            "description": "선택 조건. 길이는 항상 확인",
+            "x-description-en": "Selection criteria; length always applies",
+            "type": ["object", "null"],
+            "properties": {
+              "prefix": {
+                "description": "전문 헤더 접두어",
+                "x-description-en": "Record header prefix",
+                "type": ["string", "number", "boolean", "null"]
+              },
+              "code": {
+                "description": "업무 코드",
+                "x-description-en": "Business code",
+                "type": ["string", "number", "boolean", "null"]
+              },
+              "codeStart": {
+                "description": "업무 코드의 1 기반 위치",
+                "x-description-en": "One-based business code position",
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": 1048576
+              }
+            },
+            "additionalProperties": false
+          },
+          "fields": {
+            "description": "1 기반 보호 필드",
+            "x-description-en": "One-based protection fields",
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "description": "고유 ID([A-Z][A-Z0-9_]{1,63})",
+                  "x-description-en": "Unique ID ([A-Z][A-Z0-9_]{1,63})",
+                  "type": ["string", "number", "boolean", "null"]
+                },
+                "enabled": {
+                  "description": "활성 여부",
+                  "x-description-en": "Enabled",
+                  "type": ["boolean", "null"],
+                  "default": true
+                },
+                "start": {
+                  "description": "필드 시작",
+                  "x-description-en": "Field start",
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 1048576
+                },
+                "length": {
+                  "description": "필드 길이",
+                  "x-description-en": "Field length",
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 1048576
+                },
+                "type": {
+                  "description": "개인정보 유형 ID",
+                  "x-description-en": "Privacy type ID",
+                  "type": ["string", "number", "boolean", "null"]
+                },
+                "action": {
+                  "description": "보호 방식",
+                  "x-description-en": "Protection action",
+                  "anyOf": [{
+                    "enum": ["MASK", "REDACT", null]
+                  }, {
+                    "type": "string",
+                    "pattern": "^\\s*(?:[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt])\\s*$"
+                  }],
+                  "default": "MASK"
+                },
+                "format": {
+                  "description": "길이 보존 마스킹 형식",
+                  "x-description-en": "Width-preserving mask format",
+                  "type": ["string", "number", "boolean", "null"],
+                  "default": "ALL;SEPARATORS:MASK"
+                },
+                "padding": {
+                  "description": "길이 부족분을 채우는 문자 1개: *, # 또는 ASCII 공백(' ')",
+                  "x-description-en": "One padding character: *, # or an ASCII space (' ')",
+                  "type": ["string", "number", "boolean", "null"],
+                  "default": "*"
+                },
+                "remove": {
+                  "description": "ID 삭제 병합 지시",
+                  "x-description-en": "Delete this ID when merging",
+                  "type": ["boolean", "null"],
+                  "default": false
+                },
+                "replace": {
+                  "description": "ID 항목 전체 교체 병합 지시",
+                  "x-description-en": "Replace this ID when merging",
+                  "type": ["boolean", "null"],
+                  "default": false
+                }
+              },
+              "additionalProperties": false,
+              "required": ["id"]
+            }
+          },
+          "remove": {
+            "description": "ID 삭제 병합 지시",
+            "x-description-en": "Delete this ID when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          },
+          "replace": {
+            "description": "ID 항목 전체 교체 병합 지시",
+            "x-description-en": "Replace this ID when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": ["id"]
+      },
+      "x-example-yaml": "- id: DEMO_RECORD\n  recordLength: 12\n  selector:\n    prefix: 'DEMO'\n  fields:\n    - id: MEMBER\n      start: 5\n      length: 8\n      type: MEMBER_ID"
+    },
+    "activeProfile": {
+      "description": "현재 적용할 사용자 프로파일 ID",
+      "x-description-en": "Active user profile ID",
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "profiles": {
+      "description": "사용자 업무 프로파일",
+      "x-description-en": "User business profiles",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "고유 ID([A-Z][A-Z0-9_]{1,63})",
+            "x-description-en": "Unique ID ([A-Z][A-Z0-9_]{1,63})",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "name": {
+            "description": "프로파일 이름",
+            "x-description-en": "Profile name",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "description": {
+            "description": "설명",
+            "x-description-en": "Description",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "enabled": {
+            "description": "활성 여부",
+            "x-description-en": "Enabled",
+            "type": ["boolean", "null"],
+            "default": true
+          },
+          "extends": {
+            "description": "상위 내장 프리셋 또는 사용자 프로파일",
+            "x-description-en": "Parent preset or profile",
+            "type": ["string", "number", "boolean", "null"],
+            "default": "DEFAULT"
+          },
+          "overrides": {
+            "description": "기존 탐지·보호 설정 Override",
+            "x-description-en": "Existing detection and protection overrides",
+            "type": ["object", "null"],
+            "properties": {
+              "detection": {
+                "description": "탐지 설정",
+                "x-description-en": "Detection settings",
+                "type": ["object", "null"],
+                "properties": {
+                  "enabled": {
+                    "description": "일반 탐지 전체 활성 상태(관리형 필수 보호층은 유지)",
+                    "x-description-en": "Enable general detection (managed mandatory protection stays active)",
+                    "type": ["boolean", "null"],
+                    "default": true
+                  },
+                  "mode": {
+                    "description": "탐지 모드(PRECISION=오탐 최소, BALANCED=기본, PROTECTION=미탐 최소). 비우면 프리셋 권장 모드, 없으면 BALANCED",
+                    "x-description-en": "Detection mode (PRECISION, BALANCED, PROTECTION). Empty uses the preset's preferred mode or BALANCED",
+                    "anyOf": [{
+                      "enum": ["PRECISION", "BALANCED", "PROTECTION", null]
+                    }, {
+                      "type": "string",
+                      "pattern": "^\\s*(?:[Pp][Rr][Ee][Cc][Ii][Ss][Ii][Oo][Nn]|[Bb][Aa][Ll][Aa][Nn][Cc][Ee][Dd]|[Pp][Rr][Oo][Tt][Ee][Cc][Tt][Ii][Oo][Nn])\\s*$"
+                    }]
+                  },
+                  "automatic": {
+                    "description": "자동 탐지 실행 여부(끄더라도 강제 규칙은 동작)",
+                    "x-description-en": "Run automatic detection (forced rules still run when off)",
+                    "type": ["boolean", "null"],
+                    "default": true
+                  },
+                  "forced": {
+                    "description": "사용자 강제 규칙 실행 여부",
+                    "x-description-en": "Run user-defined forced rules",
+                    "type": ["boolean", "null"],
+                    "default": true
+                  },
+                  "contextBefore": {
+                    "description": "문맥 키워드를 찾는 후보 앞쪽 거리(문자)",
+                    "x-description-en": "Context keyword distance before a candidate (chars)",
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "maximum": 256,
+                    "default": 24
+                  },
+                  "contextAfter": {
+                    "description": "문맥 키워드를 찾는 후보 뒤쪽 거리(문자)",
+                    "x-description-en": "Context keyword distance after a candidate (chars)",
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "maximum": 256,
+                    "default": 8
+                  },
+                  "maxInputChars": {
+                    "description": "한 번에 검사할 최대 문자 수(초과분은 검사 불완전으로 안전 대체)",
+                    "x-description-en": "Maximum characters scanned per call (the rest is replaced safely as incomplete)",
+                    "type": ["integer", "null"],
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "default": 16777216
+                  },
+                  "enable": {
+                    "description": "추가로 켤 유형(기본 비활성 옵트인 유형, 예: TRANSACTION_ID, FILE_PATH)",
+                    "x-description-en": "Additional types to enable (opt-in types such as TRANSACTION_ID, FILE_PATH)",
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+                    },
+                    "default": [],
+                    "x-example-yaml": "[TRANSACTION_ID]"
+                  },
+                  "disable": {
+                    "description": "끌 유형(필수 보호층 유형은 끌 수 없음)",
+                    "x-description-en": "Types to disable (mandatory types cannot be disabled)",
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+                    },
+                    "default": [],
+                    "x-example-yaml": "[POSTAL_CODE]"
+                  },
+                  "contextKeywords": {
+                    "description": "사용자 문맥 키워드(후보 근처에 있으면 해당 유형 근거)",
+                    "x-description-en": "User context keywords (evidence for the type when near a candidate)",
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "keyword": {
+                          "description": "키워드(2~64자)",
+                          "x-description-en": "Keyword (2-64 chars)",
+                          "type": ["string", "number", "boolean", "null"]
+                        },
+                        "type": {
+                          "description": "유형 ID",
+                          "x-description-en": "Type ID",
+                          "type": ["string", "number", "boolean", "null"]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "x-example-yaml": "- keyword: 회원번호\n  type: MEMBER_ID"
+                  },
+                  "fieldKeys": {
+                    "description": "사용자 필드 키 정규식(JSON 키·XML 요소·컬럼명 전체 일치 → 유형)",
+                    "x-description-en": "User field key patterns (JSON key, XML element or column name full match -> type)",
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "pattern": {
+                          "description": "키 정규식(공통 안전 엔진)",
+                          "x-description-en": "Key regular expression (common safe engine)",
+                          "type": ["string", "number", "boolean", "null"]
+                        },
+                        "type": {
+                          "description": "유형 ID",
+                          "x-description-en": "Type ID",
+                          "type": ["string", "number", "boolean", "null"]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "x-example-yaml": "- pattern: '(?i)cust_?no'\n  type: CUSTOMER_ID"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "policy": {
+                "description": "보호 정책",
+                "x-description-en": "Protection policy",
+                "type": ["object", "null"],
+                "properties": {
+                  "preset": {
+                    "description": "업무 프리셋(DEFAULT, WAS_LOG, FINANCE, MEDICAL, HR, SECRET, AUDIT, STRICT)",
+                    "x-description-en": "Business preset (DEFAULT, WAS_LOG, FINANCE, MEDICAL, HR, SECRET, AUDIT, STRICT)",
+                    "anyOf": [{
+                      "enum": ["DEFAULT", "WAS_LOG", "FINANCE", "MEDICAL", "HR", "SECRET", "AUDIT", "STRICT", null]
+                    }, {
+                      "type": "string",
+                      "pattern": "^\\s*(?:[Dd][Ee][Ff][Aa][Uu][Ll][Tt]|[Ww][Aa][Ss]_[Ll][Oo][Gg]|[Ff][Ii][Nn][Aa][Nn][Cc][Ee]|[Mm][Ee][Dd][Ii][Cc][Aa][Ll]|[Hh][Rr]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Aa][Uu][Dd][Ii][Tt]|[Ss][Tt][Rr][Ii][Cc][Tt])\\s*$"
+                    }],
+                    "default": "DEFAULT"
+                  },
+                  "actions": {
+                    "description": "유형별 보호 액션(필수 보호층의 비보호 액션은 보호로 올라감)",
+                    "x-description-en": "Protection action per type (non-protecting actions on mandatory types are raised)",
+                    "type": ["object", "null"],
+                    "propertyNames": {
+                      "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [{
+                        "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+                      }]
+                    },
+                    "x-example-yaml": "EMAIL: HMAC"
+                  },
+                  "formats": {
+                    "description": "유형별 마스킹 표현식(PROT-04 문법, 유형별 노출 상한 검증)",
+                    "x-description-en": "Mask expression per type (PROT-04 syntax, exposure caps validated)",
+                    "type": ["object", "null"],
+                    "propertyNames": {
+                      "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+                    },
+                    "additionalProperties": {
+                      "type": ["string", "null"]
+                    },
+                    "x-example-yaml": "CARD_PAN: 'KEEP_LAST:4'"
+                  },
+                  "excludeRules": {
+                    "description": "보호 단계에서 제외할 내장 규칙 ID(비필수 유형만, 탐지 결과는 유지)",
+                    "x-description-en": "Built-in rule IDs excluded from protection (non-mandatory only, findings still reported)",
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": []
+                  },
+                  "disableRuleGroups": {
+                    "description": "끌 내장 그룹(NUMBER, TOKEN, SYSTEM, FIELD, KOREAN) 또는 등록한 강제 규칙 그룹(rules[].group). 정규식 캡처 그룹 제외, 필수 규칙 유지",
+                    "x-description-en": "Disable built-in groups (NUMBER, TOKEN, SYSTEM, FIELD, KOREAN) or registered forced rule groups (rules[].group), not capture groups; mandatory rules stay active",
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": []
+                  },
+                  "ruleOverrides": {
+                    "description": "ID별 내장 규칙 설정(필수 규칙은 비활성화할 수 없음)",
+                    "x-description-en": "Built-in rule settings by ID (mandatory rules cannot be disabled)",
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "rule list에 표시되는 정확한 내장 ID",
+                          "x-description-en": "Exact built-in ID from rule list",
+                          "type": ["string", "number", "boolean", "null"]
+                        },
+                        "enabled": {
+                          "description": "탐지 여부(그룹보다 우선, 생략 시 상속)",
+                          "x-description-en": "Detection toggle (overrides group)",
+                          "type": ["boolean", "null"]
+                        },
+                        "priority": {
+                          "description": "동일 구간의 우선순위",
+                          "x-description-en": "Priority for identical spans",
+                          "type": ["integer", "null"],
+                          "minimum": -2147483648,
+                          "maximum": 2147483647,
+                          "default": 0
+                        },
+                        "action": {
+                          "description": "보호 액션(생략 시 유형 정책)",
+                          "x-description-en": "Protection action (defaults to the type policy)",
+                          "anyOf": [{
+                            "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+                          }, {
+                            "type": "string",
+                            "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+                          }]
+                        },
+                        "format": {
+                          "description": "규칙별 마스킹 포맷",
+                          "x-description-en": "Rule-specific mask format",
+                          "type": ["string", "number", "boolean", "null"]
+                        },
+                        "excludePatterns": {
+                          "description": "내장 규칙별 후보 전체 일치 제외 정규식(비필수만)",
+                          "x-description-en": "Built-in rule full-match candidate exclusions (non-mandatory only)",
+                          "type": ["array", "null"],
+                          "items": {
+                            "type": "string"
+                          },
+                          "default": []
+                        },
+                        "remove": {
+                          "description": "ID 설정을 제거하고 내장값 복원",
+                          "x-description-en": "Remove the override for this ID",
+                          "type": ["boolean", "null"],
+                          "default": false
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": ["id"]
+                    },
+                    "x-example-yaml": "- id: PHONE_MOBILE.pattern\n  enabled: false"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "protect": {
+                "description": "보호 실행 옵션",
+                "x-description-en": "Protection options",
+                "type": ["object", "null"],
+                "properties": {
+                  "failClosed": {
+                    "description": "검사하지 못한 구간을 안전 표식으로 대체(끄면 원문이 남을 수 있음)",
+                    "x-description-en": "Replace unscanned parts with a safe marker (off may leave raw text)",
+                    "type": ["boolean", "null"],
+                    "default": true
+                  },
+                  "recheck": {
+                    "description": "보호 후 남은 개인정보 재검사",
+                    "x-description-en": "Recheck the output for residual personal data",
+                    "type": ["boolean", "null"],
+                    "default": true
+                  }
+                },
+                "additionalProperties": false
+              },
+              "patterns": {
+                "description": "사용자 자동 탐지 패턴(id별 병합, remove: true로 삭제)",
+                "x-description-en": "User detection patterns (merged by id, remove: true deletes)",
+                "type": ["array", "null"],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "패턴 ID([A-Z][A-Z0-9_]{1,63})",
+                      "x-description-en": "Pattern ID ([A-Z][A-Z0-9_]{1,63})",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "name": {
+                      "description": "패턴 이름",
+                      "x-description-en": "Pattern name",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "description": {
+                      "description": "패턴 설명",
+                      "x-description-en": "Pattern description",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "createdRevision": {
+                      "description": "관리 저장소 최초 작성 revision",
+                      "x-description-en": "Managed creation revision",
+                      "type": ["integer", "null"],
+                      "minimum": 1
+                    },
+                    "updatedRevision": {
+                      "description": "규칙 최종 변경 revision",
+                      "x-description-en": "Last managed change revision",
+                      "type": ["integer", "null"],
+                      "minimum": 1
+                    },
+                    "source": {
+                      "description": "관리 저장소의 마지막 변경 출처",
+                      "x-description-en": "Source of last managed change",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "type": {
+                      "description": "유형 ID(내장 또는 사용자 정의)",
+                      "x-description-en": "Type ID (built-in or user-defined)",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "pattern": {
+                      "description": "정규식(작은따옴표 권장: '\\d{4}')",
+                      "x-description-en": "Regular expression (single quotes recommended)",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "group": {
+                      "description": "탐지 구간 그룹(번호·이름, 기본 전체 일치)",
+                      "x-description-en": "Group used as the finding (number or name)",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "validator": {
+                      "description": "내장 검증기(rule validators로 목록 확인)",
+                      "x-description-en": "Built-in validator (see rule validators)",
+                      "anyOf": [{
+                        "enum": ["NONE", "LUHN", "RRN", "FOREIGNER_RRN", "BRN", "CRN", "IBAN", "VIN", "DATE", "IPV4", "IPV6", "EMAIL", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Nn][Oo][Nn][Ee]|[Ll][Uu][Hh][Nn]|[Rr][Rr][Nn]|[Ff][Oo][Rr][Ee][Ii][Gg][Nn][Ee][Rr]_[Rr][Rr][Nn]|[Bb][Rr][Nn]|[Cc][Rr][Nn]|[Ii][Bb][Aa][Nn]|[Vv][Ii][Nn]|[Dd][Aa][Tt][Ee]|[Ii][Pp][Vv]4|[Ii][Pp][Vv]6|[Ee][Mm][Aa][Ii][Ll])\\s*$"
+                      }],
+                      "default": "NONE"
+                    },
+                    "context": {
+                      "description": "문맥 키워드(+20점)",
+                      "x-description-en": "Context keywords (+20)",
+                      "type": ["array", "null"],
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": []
+                    },
+                    "negative": {
+                      "description": "부정 키워드(-40점)",
+                      "x-description-en": "Negative keywords (-40)",
+                      "type": ["array", "null"],
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": []
+                    },
+                    "excludePatterns": {
+                      "description": "패턴별 후보 전체 일치 제외 정규식(비필수만)",
+                      "x-description-en": "Per-pattern full-match candidate exclusions (non-mandatory only)",
+                      "type": ["array", "null"],
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": []
+                    },
+                    "contextRequired": {
+                      "description": "문맥 키워드가 없으면 보고하지 않음",
+                      "x-description-en": "Report only with a context keyword",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    },
+                    "score": {
+                      "description": "기본 점수(모드 임계: PRECISION 85, BALANCED 65, PROTECTION 40; 강화 유형은 40)",
+                      "x-description-en": "Base score (thresholds: PRECISION 85, BALANCED 65, PROTECTION 40; strengthened types 40)",
+                      "type": ["integer", "null"],
+                      "minimum": 1,
+                      "maximum": 100,
+                      "default": 70
+                    },
+                    "priority": {
+                      "description": "우선순위(높을수록 먼저)",
+                      "x-description-en": "Priority (higher first)",
+                      "type": ["integer", "null"],
+                      "minimum": -2147483648,
+                      "maximum": 2147483647,
+                      "default": 0
+                    },
+                    "enabled": {
+                      "description": "활성 여부",
+                      "x-description-en": "Enabled",
+                      "type": ["boolean", "null"],
+                      "default": true
+                    },
+                    "action": {
+                      "description": "패턴별 보호 액션(없으면 유형 정책)",
+                      "x-description-en": "Per-pattern action (default: type policy)",
+                      "anyOf": [{
+                        "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+                      }]
+                    },
+                    "format": {
+                      "description": "패턴별 마스킹 표현식",
+                      "x-description-en": "Per-pattern mask expression",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "remove": {
+                      "description": "병합 시 이 id를 삭제",
+                      "x-description-en": "Delete this id when merging",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": ["id"]
+                },
+                "x-example-yaml": "- id: MEMBER_NO\n  type: MEMBER_NO\n  pattern: 'M-\\d{8}'\n  context: [회원]"
+              },
+              "rules": {
+                "description": "강제 탐지 규칙(자동 탐지와 독립, id별 병합)",
+                "x-description-en": "Forced detection rules (independent of automatic detection)",
+                "type": ["array", "null"],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "규칙 ID",
+                      "x-description-en": "Rule ID",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "name": {
+                      "description": "규칙 이름",
+                      "x-description-en": "Rule name",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "description": {
+                      "description": "규칙 설명",
+                      "x-description-en": "Rule description",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "createdRevision": {
+                      "description": "관리 저장소 최초 작성 revision",
+                      "x-description-en": "Managed creation revision",
+                      "type": ["integer", "null"],
+                      "minimum": 1
+                    },
+                    "updatedRevision": {
+                      "description": "규칙 최종 변경 revision",
+                      "x-description-en": "Last managed change revision",
+                      "type": ["integer", "null"],
+                      "minimum": 1
+                    },
+                    "source": {
+                      "description": "관리 저장소의 마지막 변경 출처",
+                      "x-description-en": "Source of last managed change",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "group": {
+                      "description": "규칙 그룹(그룹 일괄 활성화·검색)",
+                      "x-description-en": "Rule group (bulk enable/search)",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "type": {
+                      "description": "유형 ID",
+                      "x-description-en": "Type ID",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "anchor": {
+                      "description": "시작 문자열",
+                      "x-description-en": "Start anchor",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "pattern": {
+                      "description": "정규식(시작 문자열과 함께 쓰면 바로 뒤에서 일치)",
+                      "x-description-en": "Regular expression",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "targetGroup": {
+                      "description": "정규식 규칙의 보호 그룹(번호·이름)",
+                      "x-description-en": "Protected group of a pattern rule",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "steps": {
+                      "description": "단계(skip·expect·expectClass·notExpect·notClass·target·targetMin/targetMax·until·or)",
+                      "x-description-en": "Steps",
+                      "type": ["array", "null"],
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "skip": {
+                            "description": "건너뛸 단위 수",
+                            "x-description-en": "Units to skip",
+                            "type": ["integer", "null"],
+                            "minimum": 0,
+                            "maximum": 4096
+                          },
+                          "expect": {
+                            "description": "이 위치에 와야 하는 문자열",
+                            "x-description-en": "Literal that must follow",
+                            "type": ["string", "number", "boolean", "null"]
+                          },
+                          "expectClass": {
+                            "description": "이 위치에 와야 하는 문자 클래스(count개)",
+                            "x-description-en": "Character class that must follow (count)",
+                            "anyOf": [{
+                              "enum": ["ANY", "DIGIT", "ALPHA", "ALNUM", "HANGUL", "NON_SPACE", null]
+                            }, {
+                              "type": "string",
+                              "pattern": "^\\s*(?:[Aa][Nn][Yy]|[Dd][Ii][Gg][Ii][Tt]|[Aa][Ll][Pp][Hh][Aa]|[Aa][Ll][Nn][Uu][Mm]|[Hh][Aa][Nn][Gg][Uu][Ll]|[Nn][Oo][Nn]_[Ss][Pp][Aa][Cc][Ee])\\s*$"
+                            }]
+                          },
+                          "count": {
+                            "description": "expectClass 개수",
+                            "x-description-en": "Count for expectClass",
+                            "type": ["integer", "null"],
+                            "minimum": 1,
+                            "maximum": 4096
+                          },
+                          "notExpect": {
+                            "description": "이 위치에 오면 안 되는 문자열",
+                            "x-description-en": "Literal that must not follow",
+                            "type": ["string", "number", "boolean", "null"]
+                          },
+                          "notClass": {
+                            "description": "이 위치에 오면 안 되는 문자 클래스",
+                            "x-description-en": "Character class that must not follow",
+                            "anyOf": [{
+                              "enum": ["ANY", "DIGIT", "ALPHA", "ALNUM", "HANGUL", "NON_SPACE", null]
+                            }, {
+                              "type": "string",
+                              "pattern": "^\\s*(?:[Aa][Nn][Yy]|[Dd][Ii][Gg][Ii][Tt]|[Aa][Ll][Pp][Hh][Aa]|[Aa][Ll][Nn][Uu][Mm]|[Hh][Aa][Nn][Gg][Uu][Ll]|[Nn][Oo][Nn]_[Ss][Pp][Aa][Cc][Ee])\\s*$"
+                            }]
+                          },
+                          "target": {
+                            "description": "보호할 고정 길이",
+                            "x-description-en": "Fixed target length",
+                            "type": ["integer", "null"],
+                            "minimum": 1,
+                            "maximum": 4096
+                          },
+                          "targetMin": {
+                            "description": "가변 대상 최소 길이",
+                            "x-description-en": "Variable target minimum",
+                            "type": ["integer", "null"],
+                            "minimum": 1,
+                            "maximum": 4096
+                          },
+                          "targetMax": {
+                            "description": "가변 대상 최대 길이",
+                            "x-description-en": "Variable target maximum",
+                            "type": ["integer", "null"],
+                            "minimum": 1,
+                            "maximum": 4096
+                          },
+                          "class": {
+                            "description": "skip·target의 문자 클래스",
+                            "x-description-en": "Character class for skip/target",
+                            "anyOf": [{
+                              "enum": ["ANY", "DIGIT", "ALPHA", "ALNUM", "HANGUL", "NON_SPACE", null]
+                            }, {
+                              "type": "string",
+                              "pattern": "^\\s*(?:[Aa][Nn][Yy]|[Dd][Ii][Gg][Ii][Tt]|[Aa][Ll][Pp][Hh][Aa]|[Aa][Ll][Nn][Uu][Mm]|[Hh][Aa][Nn][Gg][Uu][Ll]|[Nn][Oo][Nn]_[Ss][Pp][Aa][Cc][Ee])\\s*$"
+                            }],
+                            "default": "ANY"
+                          },
+                          "until": {
+                            "description": "이 문자열 직전까지 보호(max 단위까지)",
+                            "x-description-en": "Protect until this literal",
+                            "type": ["string", "number", "boolean", "null"]
+                          },
+                          "max": {
+                            "description": "until 최대 길이",
+                            "x-description-en": "Maximum length for until",
+                            "type": ["integer", "null"],
+                            "minimum": 1,
+                            "maximum": 4096
+                          },
+                          "or": {
+                            "description": "다음 대안 경로 시작(OR)",
+                            "x-description-en": "Start the next alternative (OR)",
+                            "type": ["boolean", "null"],
+                            "default": false
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "unit": {
+                      "description": "위치 단위(CODE_POINT 또는 BYTE)",
+                      "x-description-en": "Position unit",
+                      "anyOf": [{
+                        "enum": ["CODE_POINT", "BYTE", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Cc][Oo][Dd][Ee]_[Pp][Oo][Ii][Nn][Tt]|[Bb][Yy][Tt][Ee])\\s*$"
+                      }],
+                      "default": "CODE_POINT"
+                    },
+                    "charset": {
+                      "description": "BYTE 단위 문자셋",
+                      "x-description-en": "Charset for BYTE units",
+                      "type": ["string", "number", "boolean", "null"],
+                      "default": "UTF-8"
+                    },
+                    "scope": {
+                      "description": "검색 범위(LINE: 줄 안, RECORD: 레코드 안, FIELD: 필드 값 안, WHOLE: 전체)",
+                      "x-description-en": "Search scope (LINE, RECORD, FIELD, WHOLE)",
+                      "anyOf": [{
+                        "enum": ["LINE", "WHOLE", "RECORD", "FIELD", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Ll][Ii][Nn][Ee]|[Ww][Hh][Oo][Ll][Ee]|[Rr][Ee][Cc][Oo][Rr][Dd]|[Ff][Ii][Ee][Ll][Dd])\\s*$"
+                      }],
+                      "default": "LINE"
+                    },
+                    "caseInsensitive": {
+                      "description": "대소문자 무시",
+                      "x-description-en": "Case-insensitive",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    },
+                    "match": {
+                      "description": "적용 일치(all, first, nth:N)",
+                      "x-description-en": "Matches to apply (all, first, nth:N)",
+                      "type": ["string", "number", "boolean", "null"],
+                      "default": "all"
+                    },
+                    "maxMatches": {
+                      "description": "입력당 최대 일치 수",
+                      "x-description-en": "Maximum matches per input",
+                      "type": ["integer", "null"],
+                      "minimum": 1,
+                      "maximum": 100000,
+                      "default": 10000
+                    },
+                    "priority": {
+                      "description": "우선순위",
+                      "x-description-en": "Priority",
+                      "type": ["integer", "null"],
+                      "minimum": -2147483648,
+                      "maximum": 2147483647,
+                      "default": 0
+                    },
+                    "enabled": {
+                      "description": "활성 여부",
+                      "x-description-en": "Enabled",
+                      "type": ["boolean", "null"],
+                      "default": true
+                    },
+                    "expires": {
+                      "description": "만료일(yyyy-MM-dd, 이후 비활성)",
+                      "x-description-en": "Expiry date (yyyy-MM-dd)",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "action": {
+                      "description": "보호 액션",
+                      "x-description-en": "Protection action",
+                      "anyOf": [{
+                        "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+                      }],
+                      "default": "MASK"
+                    },
+                    "format": {
+                      "description": "마스킹 표현식",
+                      "x-description-en": "Mask expression",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "tests": {
+                      "description": "합성 테스트 케이스(input → expected)",
+                      "x-description-en": "Synthetic test cases",
+                      "type": ["array", "null"],
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "input": {
+                            "description": "입력(합성 값만)",
+                            "x-description-en": "Input (synthetic only)",
+                            "type": ["string", "number", "boolean", "null"]
+                          },
+                          "expected": {
+                            "description": "기대 보호 결과",
+                            "x-description-en": "Expected protected output",
+                            "type": ["string", "number", "boolean", "null"]
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "remove": {
+                      "description": "병합 시 이 id를 삭제",
+                      "x-description-en": "Delete this id when merging",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": ["id"]
+                },
+                "x-example-yaml": "- id: HDR_NO\n  type: CUSTOMER_ID\n  anchor: HDR\n  steps:\n    - expectClass: DIGIT\n      count: 2\n    - expect: X\n    - target: 6\n      class: DIGIT"
+              },
+              "dictionaries": {
+                "description": "사용자 사전(탐지 후보 또는 문맥 보조)",
+                "x-description-en": "User dictionaries for candidates or context",
+                "type": ["array", "null"],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "고유 ID([A-Z][A-Z0-9_]{1,63})",
+                      "x-description-en": "Unique ID ([A-Z][A-Z0-9_]{1,63})",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "name": {
+                      "description": "사전 이름",
+                      "x-description-en": "Dictionary name",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "description": {
+                      "description": "설명",
+                      "x-description-en": "Description",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "enabled": {
+                      "description": "활성 여부",
+                      "x-description-en": "Enabled",
+                      "type": ["boolean", "null"],
+                      "default": true
+                    },
+                    "type": {
+                      "description": "개인정보 유형 ID",
+                      "x-description-en": "Privacy type ID",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "entries": {
+                      "description": "합성 또는 업무 키워드 목록",
+                      "x-description-en": "Synthetic or business keywords",
+                      "type": ["array", "null"],
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": []
+                    },
+                    "purpose": {
+                      "description": "사전 사용 목적. CANDIDATE 일치는 같은 유형 CONTEXT 값이 문맥 범위에 있으면 확정, 없으면 PROTECTION 모드에서만 보고",
+                      "x-description-en": "Dictionary purpose. CANDIDATE matches are confirmed with a same-type CONTEXT entry nearby; otherwise reported only in PROTECTION mode",
+                      "anyOf": [{
+                        "enum": ["CANDIDATE", "CONTEXT", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Cc][Aa][Nn][Dd][Ii][Dd][Aa][Tt][Ee]|[Cc][Oo][Nn][Tt][Ee][Xx][Tt])\\s*$"
+                      }],
+                      "default": "CANDIDATE"
+                    },
+                    "caseSensitive": {
+                      "description": "대소문자 구분",
+                      "x-description-en": "Case-sensitive",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    },
+                    "matchMode": {
+                      "description": "전체 입력 또는 토큰 경계 일치",
+                      "x-description-en": "Whole input or token boundary match",
+                      "anyOf": [{
+                        "enum": ["EXACT", "BOUNDARY", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Ee][Xx][Aa][Cc][Tt]|[Bb][Oo][Uu][Nn][Dd][Aa][Rr][Yy])\\s*$"
+                      }],
+                      "default": "BOUNDARY"
+                    },
+                    "remove": {
+                      "description": "ID 삭제 병합 지시",
+                      "x-description-en": "Delete this ID when merging",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    },
+                    "replace": {
+                      "description": "ID 항목 전체 교체 병합 지시",
+                      "x-description-en": "Replace this ID when merging",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": ["id"]
+                },
+                "x-example-yaml": "- id: MEMBER_CODES\n  type: MEMBER_ID\n  entries: [DEMO-CODE]\n  purpose: CANDIDATE"
+              },
+              "layouts": {
+                "description": "고정폭 전문 레이아웃",
+                "x-description-en": "Fixed-width record layouts",
+                "type": ["array", "null"],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "고유 ID([A-Z][A-Z0-9_]{1,63})",
+                      "x-description-en": "Unique ID ([A-Z][A-Z0-9_]{1,63})",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "name": {
+                      "description": "레이아웃 이름",
+                      "x-description-en": "Layout name",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "description": {
+                      "description": "설명",
+                      "x-description-en": "Description",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "enabled": {
+                      "description": "활성 여부",
+                      "x-description-en": "Enabled",
+                      "type": ["boolean", "null"],
+                      "default": true
+                    },
+                    "charset": {
+                      "description": "전문 문자셋. BYTE 단위는 ASCII 호환 문자셋만(UTF-16·UTF-32 거부)",
+                      "x-description-en": "Record charset. BYTE offsets require an ASCII-compatible charset (UTF-16/UTF-32 rejected)",
+                      "type": ["string", "number", "boolean", "null"],
+                      "default": "UTF-8"
+                    },
+                    "offsetUnit": {
+                      "description": "길이·시작 위치 단위",
+                      "x-description-en": "Length and offset unit",
+                      "anyOf": [{
+                        "enum": ["CODE_POINT", "BYTE", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Cc][Oo][Dd][Ee]_[Pp][Oo][Ii][Nn][Tt]|[Bb][Yy][Tt][Ee])\\s*$"
+                      }],
+                      "default": "CODE_POINT"
+                    },
+                    "recordLength": {
+                      "description": "레코드 길이",
+                      "x-description-en": "Record length",
+                      "type": ["integer", "null"],
+                      "minimum": 1,
+                      "maximum": 1048576
+                    },
+                    "selector": {
+                      "description": "선택 조건. 길이는 항상 확인",
+                      "x-description-en": "Selection criteria; length always applies",
+                      "type": ["object", "null"],
+                      "properties": {
+                        "prefix": {
+                          "description": "전문 헤더 접두어",
+                          "x-description-en": "Record header prefix",
+                          "type": ["string", "number", "boolean", "null"]
+                        },
+                        "code": {
+                          "description": "업무 코드",
+                          "x-description-en": "Business code",
+                          "type": ["string", "number", "boolean", "null"]
+                        },
+                        "codeStart": {
+                          "description": "업무 코드의 1 기반 위치",
+                          "x-description-en": "One-based business code position",
+                          "type": ["integer", "null"],
+                          "minimum": 1,
+                          "maximum": 1048576
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "fields": {
+                      "description": "1 기반 보호 필드",
+                      "x-description-en": "One-based protection fields",
+                      "type": ["array", "null"],
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "description": "고유 ID([A-Z][A-Z0-9_]{1,63})",
+                            "x-description-en": "Unique ID ([A-Z][A-Z0-9_]{1,63})",
+                            "type": ["string", "number", "boolean", "null"]
+                          },
+                          "enabled": {
+                            "description": "활성 여부",
+                            "x-description-en": "Enabled",
+                            "type": ["boolean", "null"],
+                            "default": true
+                          },
+                          "start": {
+                            "description": "필드 시작",
+                            "x-description-en": "Field start",
+                            "type": ["integer", "null"],
+                            "minimum": 1,
+                            "maximum": 1048576
+                          },
+                          "length": {
+                            "description": "필드 길이",
+                            "x-description-en": "Field length",
+                            "type": ["integer", "null"],
+                            "minimum": 1,
+                            "maximum": 1048576
+                          },
+                          "type": {
+                            "description": "개인정보 유형 ID",
+                            "x-description-en": "Privacy type ID",
+                            "type": ["string", "number", "boolean", "null"]
+                          },
+                          "action": {
+                            "description": "보호 방식",
+                            "x-description-en": "Protection action",
+                            "anyOf": [{
+                              "enum": ["MASK", "REDACT", null]
+                            }, {
+                              "type": "string",
+                              "pattern": "^\\s*(?:[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt])\\s*$"
+                            }],
+                            "default": "MASK"
+                          },
+                          "format": {
+                            "description": "길이 보존 마스킹 형식",
+                            "x-description-en": "Width-preserving mask format",
+                            "type": ["string", "number", "boolean", "null"],
+                            "default": "ALL;SEPARATORS:MASK"
+                          },
+                          "padding": {
+                            "description": "길이 부족분을 채우는 문자 1개: *, # 또는 ASCII 공백(' ')",
+                            "x-description-en": "One padding character: *, # or an ASCII space (' ')",
+                            "type": ["string", "number", "boolean", "null"],
+                            "default": "*"
+                          },
+                          "remove": {
+                            "description": "ID 삭제 병합 지시",
+                            "x-description-en": "Delete this ID when merging",
+                            "type": ["boolean", "null"],
+                            "default": false
+                          },
+                          "replace": {
+                            "description": "ID 항목 전체 교체 병합 지시",
+                            "x-description-en": "Replace this ID when merging",
+                            "type": ["boolean", "null"],
+                            "default": false
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": ["id"]
+                      }
+                    },
+                    "remove": {
+                      "description": "ID 삭제 병합 지시",
+                      "x-description-en": "Delete this ID when merging",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    },
+                    "replace": {
+                      "description": "ID 항목 전체 교체 병합 지시",
+                      "x-description-en": "Replace this ID when merging",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": ["id"]
+                },
+                "x-example-yaml": "- id: DEMO_RECORD\n  recordLength: 12\n  selector:\n    prefix: 'DEMO'\n  fields:\n    - id: MEMBER\n      start: 5\n      length: 8\n      type: MEMBER_ID"
+              }
+            },
+            "additionalProperties": false
+          },
+          "remove": {
+            "description": "ID 삭제 병합 지시",
+            "x-description-en": "Delete this ID when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          },
+          "replace": {
+            "description": "ID 항목 전체 교체 병합 지시",
+            "x-description-en": "Replace this ID when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": ["id"]
+      },
+      "x-example-yaml": "- id: DEMO_FINANCE\n  extends: FINANCE\n  overrides:\n    detection:\n      contextBefore: 32"
+    },
+    "scopes": {
+      "description": "업무 범위별 정책(신뢰된 호출자 범위 정보가 모든 조건과 일치하면 policy 오버레이 적용, 필수 보호층 유지)",
+      "x-description-en": "Business scope policies (applied when the trusted caller context matches all conditions)",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "고유 ID([A-Z][A-Z0-9_]{1,63})",
+            "x-description-en": "Unique ID ([A-Z][A-Z0-9_]{1,63})",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "enabled": {
+            "description": "활성 여부",
+            "x-description-en": "Enabled",
+            "type": ["boolean", "null"],
+            "default": true
+          },
+          "instance": {
+            "description": "WAS·JVM 인스턴스 이름(정확히 일치)",
+            "x-description-en": "WAS/JVM instance (exact)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "application": {
+            "description": "애플리케이션 이름(정확히 일치)",
+            "x-description-en": "Application name (exact)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "logger": {
+            "description": "logger 이름(같거나 점 경계 하위)",
+            "x-description-en": "Logger name (equal or dot-separated child)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "package": {
+            "description": "Java 패키지(같거나 점 경계 하위)",
+            "x-description-en": "Java package (equal or child)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "channel": {
+            "description": "업무 채널(정확히 일치)",
+            "x-description-en": "Business channel (exact)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "httpPath": {
+            "description": "HTTP 경로(같거나 슬래시 경계 하위)",
+            "x-description-en": "HTTP path (equal or child)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "field": {
+            "description": "업무 필드 이름(정확히 일치)",
+            "x-description-en": "Field name (exact)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "filePath": {
+            "description": "파일 경로(같거나 슬래시 경계 하위)",
+            "x-description-en": "File path (equal or child)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "businessCode": {
+            "description": "업무 코드(정확히 일치)",
+            "x-description-en": "Business code (exact)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "country": {
+            "description": "국가 코드(대소문자 무시)",
+            "x-description-en": "Country code (case-insensitive)",
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "policy": {
+            "description": "이 범위에서 인스턴스 정책 위에 덮어쓸 정책(policy와 같은 키)",
+            "x-description-en": "Policy overlay for this scope (same keys as policy)",
+            "type": ["object", "null"],
+            "properties": {
+              "preset": {
+                "description": "업무 프리셋(DEFAULT, WAS_LOG, FINANCE, MEDICAL, HR, SECRET, AUDIT, STRICT)",
+                "x-description-en": "Business preset (DEFAULT, WAS_LOG, FINANCE, MEDICAL, HR, SECRET, AUDIT, STRICT)",
+                "anyOf": [{
+                  "enum": ["DEFAULT", "WAS_LOG", "FINANCE", "MEDICAL", "HR", "SECRET", "AUDIT", "STRICT", null]
+                }, {
+                  "type": "string",
+                  "pattern": "^\\s*(?:[Dd][Ee][Ff][Aa][Uu][Ll][Tt]|[Ww][Aa][Ss]_[Ll][Oo][Gg]|[Ff][Ii][Nn][Aa][Nn][Cc][Ee]|[Mm][Ee][Dd][Ii][Cc][Aa][Ll]|[Hh][Rr]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Aa][Uu][Dd][Ii][Tt]|[Ss][Tt][Rr][Ii][Cc][Tt])\\s*$"
+                }],
+                "default": "DEFAULT"
+              },
+              "actions": {
+                "description": "유형별 보호 액션(필수 보호층의 비보호 액션은 보호로 올라감)",
+                "x-description-en": "Protection action per type (non-protecting actions on mandatory types are raised)",
+                "type": ["object", "null"],
+                "propertyNames": {
+                  "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+                },
+                "additionalProperties": {
+                  "anyOf": [{
+                    "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+                  }, {
+                    "type": "string",
+                    "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+                  }]
+                },
+                "x-example-yaml": "EMAIL: HMAC"
+              },
+              "formats": {
+                "description": "유형별 마스킹 표현식(PROT-04 문법, 유형별 노출 상한 검증)",
+                "x-description-en": "Mask expression per type (PROT-04 syntax, exposure caps validated)",
+                "type": ["object", "null"],
+                "propertyNames": {
+                  "pattern": "^\\s*[A-Za-z][A-Za-z0-9_]{1,63}\\s*$"
+                },
+                "additionalProperties": {
+                  "type": ["string", "null"]
+                },
+                "x-example-yaml": "CARD_PAN: 'KEEP_LAST:4'"
+              },
+              "excludeRules": {
+                "description": "보호 단계에서 제외할 내장 규칙 ID(비필수 유형만, 탐지 결과는 유지)",
+                "x-description-en": "Built-in rule IDs excluded from protection (non-mandatory only, findings still reported)",
+                "type": ["array", "null"],
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "disableRuleGroups": {
+                "description": "끌 내장 그룹(NUMBER, TOKEN, SYSTEM, FIELD, KOREAN) 또는 등록한 강제 규칙 그룹(rules[].group). 정규식 캡처 그룹 제외, 필수 규칙 유지",
+                "x-description-en": "Disable built-in groups (NUMBER, TOKEN, SYSTEM, FIELD, KOREAN) or registered forced rule groups (rules[].group), not capture groups; mandatory rules stay active",
+                "type": ["array", "null"],
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "ruleOverrides": {
+                "description": "ID별 내장 규칙 설정(필수 규칙은 비활성화할 수 없음)",
+                "x-description-en": "Built-in rule settings by ID (mandatory rules cannot be disabled)",
+                "type": ["array", "null"],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "rule list에 표시되는 정확한 내장 ID",
+                      "x-description-en": "Exact built-in ID from rule list",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "enabled": {
+                      "description": "탐지 여부(그룹보다 우선, 생략 시 상속)",
+                      "x-description-en": "Detection toggle (overrides group)",
+                      "type": ["boolean", "null"]
+                    },
+                    "priority": {
+                      "description": "동일 구간의 우선순위",
+                      "x-description-en": "Priority for identical spans",
+                      "type": ["integer", "null"],
+                      "minimum": -2147483648,
+                      "maximum": 2147483647,
+                      "default": 0
+                    },
+                    "action": {
+                      "description": "보호 액션(생략 시 유형 정책)",
+                      "x-description-en": "Protection action (defaults to the type policy)",
+                      "anyOf": [{
+                        "enum": ["DETECT", "ALLOW", "WARN", "MASK", "REDACT", "REPLACE", "HASH", "HMAC", "ENCRYPT", "BLOCK", "NOTIFY", "CUSTOM", null]
+                      }, {
+                        "type": "string",
+                        "pattern": "^\\s*(?:[Dd][Ee][Tt][Ee][Cc][Tt]|[Aa][Ll][Ll][Oo][Ww]|[Ww][Aa][Rr][Nn]|[Mm][Aa][Ss][Kk]|[Rr][Ee][Dd][Aa][Cc][Tt]|[Rr][Ee][Pp][Ll][Aa][Cc][Ee]|[Hh][Aa][Ss][Hh]|[Hh][Mm][Aa][Cc]|[Ee][Nn][Cc][Rr][Yy][Pp][Tt]|[Bb][Ll][Oo][Cc][Kk]|[Nn][Oo][Tt][Ii][Ff][Yy]|[Cc][Uu][Ss][Tt][Oo][Mm])\\s*$"
+                      }]
+                    },
+                    "format": {
+                      "description": "규칙별 마스킹 포맷",
+                      "x-description-en": "Rule-specific mask format",
+                      "type": ["string", "number", "boolean", "null"]
+                    },
+                    "excludePatterns": {
+                      "description": "내장 규칙별 후보 전체 일치 제외 정규식(비필수만)",
+                      "x-description-en": "Built-in rule full-match candidate exclusions (non-mandatory only)",
+                      "type": ["array", "null"],
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": []
+                    },
+                    "remove": {
+                      "description": "ID 설정을 제거하고 내장값 복원",
+                      "x-description-en": "Remove the override for this ID",
+                      "type": ["boolean", "null"],
+                      "default": false
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": ["id"]
+                },
+                "x-example-yaml": "- id: PHONE_MOBILE.pattern\n  enabled: false"
+              }
+            },
+            "additionalProperties": false
+          },
+          "remove": {
+            "description": "ID 삭제 병합 지시",
+            "x-description-en": "Delete this ID when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          },
+          "replace": {
+            "description": "ID 항목 전체 교체 병합 지시",
+            "x-description-en": "Replace this ID when merging",
+            "type": ["boolean", "null"],
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": ["id"]
+      },
+      "x-example-yaml": "- id: PRIVATE_LOGS\n  logger: com.example.billing\n  policy:\n    formats:\n      EMAIL: ALL"
+    },
+    "keys": {
+      "description": "키 파일 위치(키 원문은 설정에 넣지 않음, 상대 경로는 설정 파일 기준)",
+      "x-description-en": "Key file locations (never put key material in the config; relative to the config file)",
+      "type": ["object", "null"],
+      "properties": {
+        "hmac": {
+          "description": "HMAC 가명 키",
+          "x-description-en": "HMAC pseudonym key",
+          "type": ["object", "null"],
+          "properties": {
+            "id": {
+              "description": "키 ID",
+              "x-description-en": "Key ID",
+              "type": ["string", "number", "boolean", "null"]
+            },
+            "file": {
+              "description": "키 파일",
+              "x-description-en": "Key file",
+              "type": ["string", "number", "boolean", "null"]
+            }
+          },
+          "additionalProperties": false
+        },
+        "encryption": {
+          "description": "암호화 키(같은 키로 복호화 가능)",
+          "x-description-en": "Encryption key",
+          "type": ["object", "null"],
+          "properties": {
+            "id": {
+              "description": "키 ID",
+              "x-description-en": "Key ID",
+              "type": ["string", "number", "boolean", "null"]
+            },
+            "file": {
+              "description": "키 파일",
+              "x-description-en": "Key file",
+              "type": ["string", "number", "boolean", "null"]
+            }
+          },
+          "additionalProperties": false
+        },
+        "decryption": {
+          "description": "복호화 전용 키(키 교체 후 이전 봉투용)",
+          "x-description-en": "Decryption-only keys",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "키 ID",
+                "x-description-en": "Key ID",
+                "type": ["string", "number", "boolean", "null"]
+              },
+              "file": {
+                "description": "키 파일",
+                "x-description-en": "Key file",
+                "type": ["string", "number", "boolean", "null"]
+              },
+              "remove": {
+                "description": "병합 시 이 id를 삭제",
+                "x-description-en": "Delete this id when merging",
+                "type": ["boolean", "null"],
+                "default": false
+              }
+            },
+            "additionalProperties": false,
+            "required": ["id"]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "backup": {
+      "description": "관리 설정 백업 보존 정책(CLI 운영 설정 전용, MIG-06/104)",
+      "x-description-en": "Managed configuration backup retention (operations configuration only)",
+      "type": ["object", "null"],
+      "properties": {
+        "keep": {
+          "description": "보존할 최대 백업 개수(가장 최근 백업부터 유지)",
+          "x-description-en": "Maximum number of backups to keep (newest first)",
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 20
+        },
+        "retentionDays": {
+          "description": "백업 보존 기간(일, 0=기간 제한 없음). 기간이 지난 백업은 다음 저장·백업 때 삭제하되 가장 최근 백업 1개는 유지",
+          "x-description-en": "Backup retention in days (0 = no age limit); expired backups are removed on the next save or backup, keeping the newest one",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 3650,
+          "default": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "agent": {
+      "description": "Java Agent(WAS 로그 자동 보호) 전용 설정(CLI·Agent 운영 설정 전용, 독립 Java API는 사용하지 않음)",
+      "x-description-en": "Java Agent (automatic WAS log protection) settings (operations configuration only; not used by the standalone Java API)",
+      "type": ["object", "null"],
+      "properties": {
+        "enabled": {
+          "description": "WAS 로그 자동 보호 사용(false면 연동을 설치하지 않고 상태를 DISABLED로 기록)",
+          "x-description-en": "Enable automatic WAS log protection (false installs no hooks and reports DISABLED)",
+          "type": ["boolean", "null"],
+          "default": true
+        },
+        "required": {
+          "description": "필수 보호 연동(JUL 출력 시작부 등)을 확보하지 못하면 JVM 시작을 거부(JVM 옵션 required=true로도 켤 수 있음)",
+          "x-description-en": "Refuse JVM start when mandatory protection hooks (such as the JUL output prologue) cannot be installed",
+          "type": ["boolean", "null"],
+          "default": false
+        },
+        "hotReload": {
+          "description": "명시 연결한 관리 홈(home=)의 검증된 변경을 재시작 없이 적용(끄면 재시작 또는 config reload 요청 시 적용)",
+          "x-description-en": "Apply verified changes of the linked managed home (home=) without restart (off: on restart or config reload)",
+          "type": ["boolean", "null"],
+          "default": true
+        },
+        "pollMillis": {
+          "description": "설정 변경 확인 및 로깅 재구성 보조 점검 주기(밀리초)",
+          "x-description-en": "Interval for configuration checks and logging reconfiguration backstop scans (milliseconds)",
+          "type": ["integer", "null"],
+          "minimum": 100,
+          "maximum": 60000,
+          "default": 500
+        },
+        "maxConcurrentProtections": {
+          "description": "동시 일반 로그 보호 작업 한도(0=제한 없음). 초과 시 overloadAction 적용, 재시작 적용",
+          "x-description-en": "Concurrent full log protection limit (0=unlimited). On excess apply overloadAction; restart to apply",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 1024,
+          "default": 0
+        },
+        "overloadAction": {
+          "description": "동시 한도 초과 시 안전 표식 또는 일반 자동 탐지만 일시 생략(필수·강제 보호 유지), 재시작 적용",
+          "x-description-en": "On excess use safe marker or temporarily skip general automatic detection (retain mandatory and forced protection); restart to apply",
+          "anyOf": [{
+            "enum": ["MARKER", "MANDATORY_ONLY", null]
+          }, {
+            "type": "string",
+            "pattern": "^\\s*(?:[Mm][Aa][Rr][Kk][Ee][Rr]|[Mm][Aa][Nn][Dd][Aa][Tt][Oo][Rr][Yy]_[Oo][Nn][Ll][Yy])\\s*$"
+          }],
+          "default": "MARKER"
+        },
+        "maxConcurrentFallbacks": {
+          "description": "MANDATORY_ONLY 동시 처리 한도. 초과 시 안전 표식, 재시작 적용",
+          "x-description-en": "Concurrent MANDATORY_ONLY limit. On excess use safe marker; restart to apply",
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 1024,
+          "default": 1
+        },
+        "accessLog": {
+          "description": "Tomcat AccessLogValve 자동 보호 시도(검증된 Tomcat 빌드만 변환, 그 밖에는 UNSUPPORTED 표시)",
+          "x-description-en": "Try automatic Tomcat AccessLogValve protection (verified Tomcat builds only, otherwise UNSUPPORTED)",
+          "type": ["boolean", "null"],
+          "default": true
+        },
+        "stdio": {
+          "description": "System.out/err 직접 출력 보호(선택 사항, 켜면 모든 표준 출력을 줄 단위로 보호하므로 처리 비용이 늘어남)",
+          "x-description-en": "Protect direct System.out/err output (optional; protects every standard output line)",
+          "type": ["boolean", "null"],
+          "default": false
+        },
+        "statistics": {
+          "description": "운영 통계(유형·규칙·정책 revision·오류별 건수, 원문·고객 식별값 없음) 집계, 재시작 적용",
+          "x-description-en": "Collect operational statistics (counts by type, rule, policy revision and error; no raw values); restart to apply",
+          "type": ["boolean", "null"],
+          "default": true
+        },
+        "statisticsSampling": {
+          "description": "통계 표본 간격(N이면 보호 이벤트 N개 중 1개를 집계, 1=전체), 재시작 적용",
+          "x-description-en": "Statistics sampling interval (count 1 of every N protected events, 1 = all); restart to apply",
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

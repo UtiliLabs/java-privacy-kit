@@ -1,0 +1,35 @@
+# 운영 기본값 위에 추가하는 합성 실습용 YAML. 실제 개인정보를 사전에 넣지 않습니다.
+policy:
+  preset: WAS_LOG
+  actions:
+    CUSTOMER_ID: REDACT
+    EMPLOYEE_ID: REDACT
+    ALT_CUSTOMER_ID: REDACT
+detection:
+  automatic: true
+  forced: true
+  fieldKeys:
+    - pattern: '(?i)partner_?ref'
+      type: CUSTOMER_ID
+  contextKeywords:
+    - keyword: 정산참조
+      type: ALT_CUSTOMER_ID
+patterns:
+  - id: DEMO_STAFF_PATTERN
+    type: EMPLOYEE_ID
+    pattern: '(?<![A-Za-z0-9_-])staff[ \t]{0,4}=[ \t]{0,4}(STF-[0-9]{6})(?![A-Za-z0-9_-])'
+    group: '1'
+    score: 90
+    action: REDACT
+dictionaries:
+  - id: DEMO_PARTNER_DICTIONARY
+    type: ALT_CUSTOMER_ID
+    entries: [QZ-PARTNER-DEMO]
+    purpose: CANDIDATE
+    matchMode: BOUNDARY
+rules:
+  - id: DEMO_MANDATORY_REF
+    type: CUSTOMER_ID
+    pattern: '(?<![A-Za-z0-9_-])contract[ \t]{0,4}=[ \t]{0,4}(QA-[0-9]{6})(?![A-Za-z0-9_-])'
+    targetGroup: '1'
+    action: REDACT

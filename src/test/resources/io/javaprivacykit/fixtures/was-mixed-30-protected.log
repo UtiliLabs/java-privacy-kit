@@ -1,0 +1,79 @@
+2026-11-29 11:30:01.123 INFO  [http-nio-8080-exec-1] c.u.c.CustomerController - 김*준(******-*******)님에게 010-****-1234로 본인확인 안내를 발송하였습니다.
+2026-11-29 11:30:01.235 DEBUG [http-nio-8080-exec-3] c.u.a.AccountService - 계좌조회 결과 customerName=박*연, accountNo=******-**-**7654, balance=********, availableBalance=********
+2026-11-29 11:30:01.328 ERROR [http-nio-8080-exec-4] c.u.c.CustomerService - 고객정보 조회 실패
+java.lang.IllegalArgumentException: 이*윤(*************)의 010****0000과 d*****@example.com이 기존 등록정보와 일치하지 않습니다.
+    at com.utililabs.customer.CustomerService.validate(CustomerService.java:128)
+    at com.utililabs.customer.CustomerController.findCustomer(CustomerController.java:54)
+    at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+2026-11-29 11:30:01.348 WARN  [http-nio-8080-exec-5] c.u.p.PaymentService - ****-****-****-1111로 ***,***원 결제를 시도하였으나 **/** 만료일과 123이 일치하지 않아 거절되었습니다.
+2026-11-29 11:30:01.451 INFO  [http-nio-8080-exec-2] c.u.l.LoanService - 대출심사 완료 customerName=최*우, annualIncome=********, creditScore=***, loanBalance=*********, result=REJECTED
+2026-11-29 11:30:01.562 ERROR [http-nio-8080-exec-7] c.u.auth.LoginService - testuser01 사용자가 [REDACTED]을 입력하여 ***.*.*.***에서 접속을 시도했으나 인증에 실패하였습니다. 문의는 02-***-1234로 부탁드립니다.
+2026-11-29 11:30:01.673 DEBUG [http-nio-8080-exec-4] c.u.c.CustomerRepository - 고객정보 조회 name=정*윤, email=h*****@example.com, phone=010.****.7890, homePhone=031***5678, address=경기도 가상시 테스트로 *** **** *****
+2026-11-29 11:30:01.739 ERROR [http-nio-8080-exec-5] c.u.a.AccountRepository - 계좌정보 저장 중 오류 발생
+org.springframework.dao.DataIntegrityViolationException: could not execute statement
+    at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:269)
+Caused by: java.sql.SQLIntegrityConstraintViolationException: Duplicate entry '********6789' for key 'UK_ACCOUNT_NO'
+    at com.mysql.cj.jdbc.ClientPreparedStatement.executeInternal(ClientPreparedStatement.java:916)
+2026-11-29 11:30:01.784 INFO  [http-nio-8080-exec-9] c.u.n.NotificationService - 강*서님이 경기도 가상시 샘플대로 ***** **에서 서울특별시 가상구 테스트로 **로 이사하여 우편물 발송지를 변경하였습니다. 변경된 연락처는 (02) ****-5678입니다.
+2026-11-29 11:30:01.895 WARN  [http-nio-8080-exec-6] c.u.i.IdentityService - 신원확인 실패 foreignerNo=******-*******, passportNo=*********, driverLicenseNo=**-**-******-**, mobile=011-***-1234
+2026-11-29 11:30:01.950 ERROR [http-nio-8080-exec-2] c.u.p.PaymentClient - 카드 승인 요청 실패
+org.springframework.web.client.HttpClientErrorException$BadRequest: 400 Bad Request: '{"customerName":"윤*준","cardNumber":"************1111","expiry":"**/**","cvc":"[REDACTED]","phone":"+82-10-****-4321","accountNo":"****-***-**6789","amount":******,"message":"카드정보 불일치"}'
+    at org.springframework.web.client.HttpClientErrorException.create(HttpClientErrorException.java:103)
+    at com.utililabs.payment.PaymentClient.approve(PaymentClient.java:87)
+2026-11-29 11:30:02.006 INFO  [batch-worker-1] c.u.c.CreditBatchJob - 한*민님은 지난해 **,***,***원을 벌었으며 현재 **,***,***원을 빌린 상태로 *,***,***원을 37일째 갚지 못하고 있습니다. ***-****-**34-56에서 자동출금을 시도합니다.
+2026-11-29 11:30:02.117 ERROR [http-nio-8080-exec-8] c.u.t.TransferController - 이체 실패 sender=임*우, fromAccount=***-***-**6789, toAccount=*********6789, amount=*******, transactionId=TX2026112900098765
+2026-11-29 11:30:02.161 ERROR [http-nio-8080-exec-8] c.u.l.LoanController - 대출심사 요청 검증 실패
+org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0]
+Field error in object 'loanRequest' on field 'annualIncome': rejected value [********]
+Field error in object 'loanRequest' on field 'creditScore': rejected value [***]
+Field error in object 'loanRequest' on field 'loanBalance': rejected value [*********]
+Field error in object 'loanRequest' on field 'customerName': rejected value [오*빈]
+Field error in object 'loanRequest' on field 'phone': rejected value [016***1234]
+Field error in object 'loanRequest' on field 'accountNumber': rejected value [*******8901]
+    at org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor.resolveArgument(RequestResponseBodyMethodProcessor.java:144)
+2026-11-29 11:30:02.228 INFO  [async-executor-2] c.u.m.MailService - 서*진님이 요청한 금융거래내역을 y****@example.com으로 발송하고 010 **** 5678과 070-****-9876으로 발송 완료 사실을 안내하였습니다.
+2026-11-29 11:30:02.339 DEBUG [http-nio-8080-exec-3] c.u.b.BusinessService - 사업자 조회 businessNo=***-**-*****, corporateNo=******-*******, representative=문*호, rrn=*************, fax=02-****-1111, settlementAccount=***-******-*1-234
+2026-11-29 11:30:02.372 ERROR [http-nio-8080-exec-1] c.u.auth.AuthenticationService - 사용자 인증 실패
+org.springframework.security.authentication.BadCredentialsException: sampleuser02 사용자가 ***.**.***.**에서 [REDACTED]을 입력하여 접속하였으나 인증에 실패했습니다.
+    at com.utililabs.auth.AuthenticationService.authenticate(AuthenticationService.java:95)
+Caused by: java.lang.SecurityException: +82 10 **** 1234로 발급된 인증번호 [REDACTED]이 일치하지 않습니다. 예비 연락처는 019-***-4567입니다.
+    at com.utililabs.auth.OtpValidator.validate(OtpValidator.java:42)
+2026-11-29 11:30:02.440 WARN  [http-nio-8080-exec-5] c.u.f.FraudDetectionService - ************4444로 3분 동안 총 7회에 걸쳐 *,***,***원이 결제되었으며 *********2345로 입금된 *,***,***원이 확인되어 이상거래로 분류하였습니다. 이전 접속 위치는 ***.*.***.**였습니다.
+2026-11-29 11:30:02.551 DEBUG [http-nio-8080-exec-1] c.u.a.AuthController - 인증 요청 {"userId":"************","password":"[REDACTED]","phone":"010****7890","tel":"02****5678","otp":"[REDACTED]","sessionId":"[REDACTED]","ci":"****_**_************************************************************************","di":"****_**_************************************"}
+2026-11-29 11:30:02.583 ERROR [kafka-consumer-2] c.u.e.CustomerEventConsumer - 고객 변경 이벤트 처리 실패
+com.fasterxml.jackson.databind.exc.InvalidFormatException: Cannot deserialize value of type `java.lang.Integer` from String "031-***-5678"
+ at [Source: (String)"{\"name\":\"배*훈\",\"rrn\":\"*************\",\"email\":\"j*****@example.com\",\"address\":\"경기도 가상시 테스트로 *** **** *****\",\"homePhone\":\"031-***-5678\",\"mobilePhone\":\"010 **** 4321\",\"account\":\"**********1234\"}"; line: 1, column: 128]
+    at com.fasterxml.jackson.databind.exc.InvalidFormatException.from(InvalidFormatException.java:67)
+2026-11-29 11:30:02.662 ERROR [http-nio-8080-exec-4] c.u.i.ExternalAgencyClient - ******-*******로 등록된 신*린님과 *********로 확인된 신청자의 정보가 일치하지 않습니다. 051***1234로 확인 전화를 요청하였습니다.
+2026-11-29 11:30:02.773 INFO  [http-nio-8080-exec-2] c.u.c.CreditInquiryService - 신용정보 응답 name=김*호, creditScore=***, creditGrade=*, overdueAmount=*******, overdueDays=45, debtAmount=********, accountNo=***-***-**9012, phone=010-****-7654
+2026-11-29 11:30:02.794 ERROR [batch-worker-3] c.u.c.CreditBatchJob - 신용정보 일괄 갱신 실패
+java.util.concurrent.ExecutionException: com.utililabs.credit.CreditEvaluationException: 신용평가 처리 오류
+    at java.base/java.util.concurrent.FutureTask.report(FutureTask.java:122)
+Caused by: com.utililabs.credit.CreditEvaluationException: 박*현님은 *,***,***원을 45일째 연체하고 있으며 현재 빌린 금액은 **,***,***원, 신용점수는 ***점입니다.
+    at com.utililabs.credit.CreditEvaluator.evaluate(CreditEvaluator.java:203)
+    Suppressed: java.io.IOException: ********9012에서 ***,***원을 출금하지 못했습니다. 고객에게 010.****.5678로 안내하였습니다.
+        at com.utililabs.credit.RepaymentService.withdraw(RepaymentService.java:76)
+2026-11-29 11:30:02.884 INFO  [scheduler-1] c.u.r.RepaymentScheduler - 최*우님은 매월 25일 ****-**-***4567에서 ***,***원씩 납부하기로 하였으나 이번 달에는 ***,***원뿐이어서 출금하지 못했습니다. 0507-****-1234로 안내하였습니다.
+2026-11-29 11:30:02.995 DEBUG [http-nio-8080-exec-7] c.u.k.KycService - 고객확인 결과 name=정*은, birthDate=****-**-**, nationality=**, homePhone=02 *** 1234, mobilePhone=+821*****4321, overseasPhone=+1-202-***-0147, email=d****@example.org, accountNumber=************3456
+2026-11-29 11:30:03.005 ERROR [http-nio-8080-exec-6] c.u.i.IdentityClient - 외부 본인확인기관 연동 실패
+javax.xml.ws.soap.SOAPFaultException: 본인확인 전문 불일치
+<error><code>ID-4002</code><name>강*현</name><foreignerNo>******-*******</foreignerNo><passportNo>*********</passportNo><driverLicenseNo>**-**-******-**</driverLicenseNo><phone>010****1234</phone><accountNo>******-**-**1234</accountNo></error>
+    at com.utililabs.identity.IdentityClient.verify(IdentityClient.java:112)
+Caused by: java.io.IOException: Remote server returned HTTP status 500
+2026-11-29 11:30:03.106 WARN  [kafka-consumer-0] c.u.e.CustomerEventConsumer - 이수현, 9207151234567, 010****4321, 020001234, s*****@example.com, 12345678901234, 123-45-678901, 780점, 45,000,000원 순으로 수신된 전문을 처리하지 못했습니다. 재시도 2/3
+2026-11-29 11:30:03.216 ERROR [http-nio-8080-exec-9] c.u.t.TransferRepository - 금융거래 저장 실패
+org.springframework.jdbc.BadSqlGrammarException: PreparedStatementCallback; bad SQL grammar [INSERT INTO transfer_history VALUES ('한지우','8803031234567','010-****-4321','110123456789','123-456789-01-234',5000000,'TX2026112900098765')]
+    at org.springframework.jdbc.support.SQLExceptionSubclassTranslator.doTranslate(SQLExceptionSubclassTranslator.java:103)
+Caused by: java.sql.SQLSyntaxErrorException: Column count doesn't match value count at row 1
+    at com.mysql.cj.jdbc.ClientPreparedStatement.executeUpdateInternal(ClientPreparedStatement.java:1054)
+2026-11-29 11:30:03.217 ERROR [http-nio-8080-exec-10] c.u.api.GlobalExceptionHandler - 요청 처리 실패 requestId=202611290001234567, customerName=윤*아, cardNo=************0002, expiryDate=**/**, cvc=[REDACTED], phone=010-****-8765, accountNo=******7890, elapsedTime=153ms, status=500, httpPort=8080, totalCount=1234567890123
+2026-11-29 11:30:03.327 ERROR [http-nio-8080-exec-10] c.u.api.GlobalExceptionHandler - 요청 처리 중 복합 예외 발생
+jakarta.servlet.ServletException: Request processing failed
+    at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1022)
+Caused by: java.lang.RuntimeException: 고객정보 처리 실패
+    at com.utililabs.customer.CustomerFacade.process(CustomerFacade.java:157)
+Caused by: java.lang.IllegalStateException: 홍서윤, 8703151234567, 010****4321, 011-***-1234, (031) ***-5678, 070****9876, s******@example.org, **** **** **** 4444, 09/28, 456, 12345678901, 123456789012, 1234567890123, 12345678901234, 123456-01-987654, 785점, 62000000원, 경기도 가상시 샘플대로 ***** **
+    at com.utililabs.customer.CustomerValidator.validate(CustomerValidator.java:89)
+    Suppressed: java.io.IOException: ***.**.***.** 연결 종료 실패. 010 **** 6789로 장애 통보하였습니다.
+        at com.utililabs.common.ConnectionManager.close(ConnectionManager.java:64)
+    ... 37 common frames omitted

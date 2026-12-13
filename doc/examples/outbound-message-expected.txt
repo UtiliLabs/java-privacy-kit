@@ -1,0 +1,5 @@
+김*은 고객님, 배송이 시작되었습니다.
+연락처: 010-****-4821
+이메일: o*******.**@example.invalid
+password=[REDACTED] status=OK
+업무번호 QX-TRAINING-42

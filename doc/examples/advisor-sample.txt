@@ -1,0 +1,2 @@
+INFO 사번=[[EMP-123456]] 고객번호=[[CUST-987654]] 상태=SUCCESS
+INFO 사번=[[EMP-654321]] 고객번호=[[CUST-123987]] 상태=SUCCESS

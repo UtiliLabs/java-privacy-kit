@@ -1,0 +1,13 @@
+# 업무 키워드와 탐지 후보를 같은 유형으로 연결
+# 합성 값만 사용하며 실 고객 명부는 포함하지 않습니다.
+dictionaries:
+  - id: DEMO_TERMS
+    type: SAMPLE_TOKEN
+    entries: [Demo-Code]
+    purpose: CANDIDATE
+    caseSensitive: true
+    matchMode: BOUNDARY
+  - id: DEMO_CONTEXT
+    type: SAMPLE_TOKEN
+    entries: [업무표식]
+    purpose: CONTEXT

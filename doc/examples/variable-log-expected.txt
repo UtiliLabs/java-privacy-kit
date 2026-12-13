@@ -1,0 +1,9 @@
+INFO ref=******* status=OK
+DEBUG worker=LONG ref : ***** status=OK
+WARN trace=OTHER ref=********** ref=*****
+INFO otherref=QX-1234 status=OK
+INFO worker=A ID<******> status=OK
+DEBUG worker=LONGER ID<********> status=OK
+TRX|AA|******|OK
+TRX|LONGER|******|OK
+HDR|AA|135792|OK

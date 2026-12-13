@@ -1,0 +1,16 @@
+# r32에서 RegexYamlProbe로 실제 검증한 기존 YAML 문법 예시.
+# 예제는 독립 API 설정으로 사용. 기존 기본 포맷 정본을 변경하는 파일이 아님.
+policy:
+  formats:
+    # 전화번호: 숫자 3-4-4 그룹 중 두 번째 그룹 가림. 구분자 없는 값은 안전 전체 가림.
+    PHONE_MOBILE: 'REGEX:(\d{3})-(\d{4})-(\d{4});GROUPS:2'
+    # 카드번호: 처음과 마지막 두 자리 그룹만 치환에 사용, 중간 12자리 가림.
+    # 16자리 구분자 없는 예제. 다른 길이/구분자는 별도 검증 후 지원, 불일치 안전 가림.
+    CARD_PAN: 'REGEX:(\d{2})\d{12}(\d{2});REPLACE_WITH:$1************$2'
+patterns:
+  - id: DEMO_MEMBER_RULE
+    type: DEMO_MEMBER
+    # 합성 회원번호 M- 뒤 정확히 숫자 8자리
+    pattern: 'M-\d{8}'
+    # 마지막 2자리 직전의 숫자 6자리 보호 (고정 길이 lookahead)
+    format: 'REGEX:\d{6}(?=\d{2}$)'

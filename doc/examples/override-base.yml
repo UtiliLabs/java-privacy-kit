@@ -1,0 +1,17 @@
+# 업무 공통 정책: 내장 API 기본값 위에 필요한 항목만 추가합니다.
+policy:
+  formats:
+    PHONE_MOBILE: 'ALL'
+rules:
+  - id: DEMO_OVERRIDE_REF
+    type: DEMO_REF
+    pattern: '(?<![A-Za-z0-9_.-])ref[ \t]{0,32}=[ \t]{0,32}([A-Z]{2}-[0-9]{2,12})(?![A-Za-z0-9_-])'
+    targetGroup: '1'
+    action: MASK
+    format: 'ALL;SEPARATORS:MASK'
+  - id: DEMO_OVERRIDE_JOB
+    type: DEMO_JOB
+    anchor: 'job='
+    pattern: '[A-Z]{3}[0-9]{3}'
+    action: MASK
+    format: 'ALL'

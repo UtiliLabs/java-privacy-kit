@@ -1,0 +1,21 @@
+# JPK 법령·근거 목록(KR-01, KR-13). UTF-8, TAB 구분, '#' 주석.
+# 컬럼: id title article sourceUrl checkedDate effectiveDate status
+# - status: UNVERIFIED(공식 원문 대조 전) | VERIFIED(대조 완료, checkedDate 기록) | NOT_APPLICABLE(법정 근거 아님)
+# - checkedDate는 공식 출처를 대조한 날짜, effectiveDate는 대조한 현행 법령·고시 판의 시행일(yyyy-MM-dd)이다.
+# - effectiveDate를 공식 원문에서 확인하지 못했으면 비워 둔다(조회·Export에서 UNVERIFIED로 표시). 법정 근거가 아니면 "-".
+# - 본 목록은 법률 자문이나 준법 보증이 아니다.
+PIPA_2	개인정보 보호법 정의(개인정보·가명정보)	제2조	https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1033820791	2026-11-28	2026-09-11	VERIFIED
+PIPA_23	개인정보 보호법 민감정보의 처리 제한	제23조	https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029335227	2026-11-27	2026-09-11	VERIFIED
+PIPA_24	개인정보 보호법 고유식별정보의 처리 제한	제24조	https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029334787	2026-11-28	2026-09-11	VERIFIED
+PIPA_24_2	개인정보 보호법 주민등록번호 처리의 제한	제24조의2	https://www.law.go.kr/lsLinkProc.do?efYd=20260911&joNo=002402&lsClsCd=L&lsNm=%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4+%EB%B3%B4%ED%98%B8%EB%B2%95&mode=11	2026-11-28	2026-09-11	VERIFIED
+PIPA_29	개인정보 보호법 안전조치의무	제29조	https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1034516247	2026-11-28	2026-09-11	VERIFIED
+ENF_18	개인정보 보호법 시행령 민감정보의 범위	시행령 제18조	https://law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1013493225	2026-11-27	2026-11-10	VERIFIED
+ENF_19	개인정보 보호법 시행령 고유식별정보의 범위	시행령 제19조	https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031658687	2026-11-28	2026-11-10	VERIFIED
+CIA_2	신용정보의 이용 및 보호에 관한 법률 정의	제2조	https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1034270531	2026-11-27	2026-09-11	VERIFIED
+CIA_33	신용정보의 이용 및 보호에 관한 법률 개인신용정보의 이용	제33조	https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031723935	2026-11-28	2026-09-11	VERIFIED
+CIA_ENF	신용정보의 이용 및 보호에 관한 법률 시행령	시행령	https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=289539	2026-11-28	2026-09-11	VERIFIED
+CIA_SUP	신용정보업감독규정	감독규정	https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000287192	2026-11-28	2026-10-23	VERIFIED
+SAFE_STD	개인정보의 안전성 확보조치 기준	고시	https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000281400	2026-11-28	2026-07-01	VERIFIED
+EFT_SUP	전자금융감독규정	감독규정	https://www.law.go.kr/admRulInfoP.do?admRulSeq=2100000282622	2026-11-28	2026-07-15	VERIFIED
+CI_GUIDE	연계정보 처리 및 안전조치 등에 관한 안내서(2025.6)	안내서	https://www.kcc.go.kr/download.do?fileSeq=61507	2026-11-28		VERIFIED
+PRACTICE	실무 고위험 정보(법정 분류 아님, 기업 보안 정책 대상)	-	-	-	-	NOT_APPLICABLE

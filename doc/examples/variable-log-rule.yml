@@ -1,0 +1,24 @@
+# 비정형 합성 로그용 강제 규칙. 다른 내장 탐지/정책은 유지합니다.
+rules:
+  - id: DEMO_VARIABLE_REF
+    type: DEMO_REF
+    pattern: '(?<![A-Za-z0-9_.\-\uAC00-\uD7A3])ref[ \t]{0,32}[=:][ \t]{0,32}([A-Z]{2}-[0-9]{2,12})(?![A-Za-z0-9_-])'
+    targetGroup: '1'
+    caseInsensitive: true
+    match: all
+    action: MASK
+    format: 'ALL;SEPARATORS:MASK'
+  - id: DEMO_BRACKET_ID
+    type: DEMO_REF
+    pattern: 'ID<([A-Z0-9]{3,24})>'
+    targetGroup: '1'
+    match: all
+    action: MASK
+    format: 'ALL;SEPARATORS:MASK'
+  - id: DEMO_RELATIVE_FIELD
+    type: DEMO_REF
+    pattern: '(?<![^\n])TRX\|[A-Za-z0-9_-]{1,64}\|([0-9]{6})(?=\||[\r\n]|$)'
+    targetGroup: '1'
+    match: all
+    action: MASK
+    format: 'ALL;SEPARATORS:MASK'

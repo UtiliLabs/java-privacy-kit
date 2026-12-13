@@ -1,0 +1,5 @@
+김서은 고객님, 배송이 시작되었습니다.
+연락처: 010-0000-4821
+이메일: outbound.qa@example.invalid
+password=)Synthetic-Edge-Canary status=OK
+업무번호 QX-TRAINING-42

@@ -1,0 +1,392 @@
+# Java Privacy Kit 0.1.0
+# CLI·Java Agent 공통 운영 기본 YAML(cli-default.yml). CLI 운영 변경은 초기화 후 서명된 관리 저장소에 저장하며,
+# Agent는 home=으로 명시 연결한 경우에만 그 운영 설정을 읽습니다. Agent 전용 옵션은 agent 영역에 둡니다.
+# JPK 설정 파일(jpk.yml). 모든 항목은 선택 사항이며 생략하면 내장 기본값을 씁니다.
+# 정규식은 작은따옴표로 쓰면 역슬래시를 그대로 씁니다(예: '\d{4}'). 큰따옴표에서는 "\\d{4}"처럼 두 번 씁니다.
+
+# 설정 스키마 버전(현재 1) (1..1)
+schemaVersion: 1
+
+# 설정 리비전(CLI 관리 저장 시 자동 증가, 직접 수정하지 않음)
+revision: 0
+
+# 탐지 설정
+detection:
+
+  # 일반 탐지 전체 활성 상태(관리형 필수 보호층은 유지)
+  enabled: true
+
+  # 탐지 모드(PRECISION=오탐 최소, BALANCED=기본, PROTECTION=미탐 최소). 비우면 프리셋 권장 모드, 없으면 BALANCED [PRECISION, BALANCED, PROTECTION]
+  # mode:
+
+  # 자동 탐지 실행 여부(끄더라도 강제 규칙은 동작)
+  automatic: true
+
+  # 사용자 강제 규칙 실행 여부
+  forced: true
+
+  # 문맥 키워드를 찾는 후보 앞쪽 거리(문자) (0..256)
+  contextBefore: 24
+
+  # 문맥 키워드를 찾는 후보 뒤쪽 거리(문자) (0..256)
+  contextAfter: 8
+
+  # 한 번에 검사할 최대 문자 수(초과분은 검사 불완전으로 안전 대체)
+  maxInputChars: 16777216
+
+  # 추가로 켤 유형(기본 비활성 옵트인 유형, 예: TRANSACTION_ID, FILE_PATH)
+  enable: []
+
+  # 끌 유형(필수 보호층 유형은 끌 수 없음)
+  disable: []
+
+  # 사용자 문맥 키워드(후보 근처에 있으면 해당 유형 근거)
+  #   - keyword: 회원번호
+  #     type: MEMBER_ID
+  contextKeywords: []
+
+  # 사용자 필드 키 정규식(JSON 키·XML 요소·컬럼명 전체 일치 → 유형)
+  #   - pattern: '(?i)cust_?no'
+  #     type: CUSTOMER_ID
+  fieldKeys: []
+
+# 내장 프리셋 정책 데이터(배포 정본; 사용자 변경은 policy 사용)
+presetDefinitions:
+  - id: DEFAULT
+  - id: WAS_LOG
+    enable:
+      - FILE_PATH
+    strengthenCategories:
+      - AUTHENTICATION_INFO
+  - id: FINANCE
+    enable:
+      - TRANSACTION_ID
+    formats:
+      BANK_ACCOUNT: ALL
+      SECURITIES_ACCOUNT: ALL
+      VIRTUAL_ACCOUNT: ALL
+    strengthenCategories:
+      - PERSONAL_CREDIT
+  - id: MEDICAL
+    formats:
+      DOB: ALL
+    strengthenCategories:
+      - SENSITIVE
+  - id: HR
+    formats:
+      DOB: ALL
+      ADDRESS_ROAD: ALL
+      ADDRESS_LOT: ALL
+    strengthenGroups:
+      - RELATION_WORK
+    strengthenTypes:
+      - SALARY
+      - PAYROLL
+      - INCOME
+  - id: SECRET
+    strengthenCategories:
+      - AUTHENTICATION_INFO
+  - id: AUDIT
+    detectNonMandatory: true
+  - id: STRICT
+    mode: PROTECTION
+    strengthenAll: true
+    enableOptIn: true
+    fullMaskNonSecrets: true
+
+# 보호 정책
+policy:
+
+  # 업무 프리셋(DEFAULT, WAS_LOG, FINANCE, MEDICAL, HR, SECRET, AUDIT, STRICT) [DEFAULT, WAS_LOG, FINANCE, MEDICAL, HR, SECRET, AUDIT, STRICT]
+  preset: WAS_LOG
+
+  # 유형별 보호 액션(필수 보호층의 비보호 액션은 보호로 올라감)
+  #   EMAIL: HMAC
+  actions:
+
+  # 유형별 마스킹 표현식(PROT-04 문법, 유형별 노출 상한 검증)
+  #   CARD_PAN: 'KEEP_LAST:4'
+  formats:
+    NAME_KR: NAME
+    NAME_INTL: NAME
+    RRN_KR: ALL
+    FOREIGN_REG_KR: ALL
+    PASSPORT: ALL
+    DRIVER_LICENSE: ALL
+    DOB: ALL
+    AGE: ALL
+    GENDER: ALL
+    NATIONALITY: ALL
+    VEHICLE_PLATE: PLATE_SERIAL
+    VIN: 'KEEP:2,2'
+    PHONE_MOBILE: PHONE_MIDDLE
+    PHONE_LANDLINE: PHONE_MIDDLE
+    PHONE_INTL: PHONE_MIDDLE
+    FAX: PHONE_MIDDLE
+    EMAIL: EMAIL_LOCAL
+    ADDRESS_ROAD: ADDRESS_DETAIL
+    ADDRESS_LOT: ADDRESS_DETAIL
+    POSTAL_CODE: ALL
+    GPS: ALL
+    ADDRESS_INTL: ADDRESS_DETAIL
+    BANK_ACCOUNT: 'KEEP:2,2'
+    CARD_PAN: 'KEEP:2,2'
+    CARD_EXPIRY: ALL
+    CVV: REDACT
+    PIN: REDACT
+    IBAN: 'KEEP:2,2'
+    SWIFT_BIC: DETECT_ONLY
+    PAYMENT_ID: 'KEEP:2,2'
+    VIRTUAL_ACCOUNT: 'KEEP:2,2'
+    SECURITIES_ACCOUNT: 'KEEP:2,2'
+    BUSINESS_REG_KR: 'KEEP:2,2'
+    CORPORATE_REG_KR: DETECT_ONLY
+    EMPLOYEE_ID: 'KEEP:2,2'
+    CUSTOMER_ID: 'KEEP:2,2'
+    MEMBER_ID: 'KEEP:2,2'
+    CONTRACT_ID: 'KEEP:2,2'
+    INSURANCE_ID: ALL
+    TRANSACTION_ID: 'KEEP:2,2'
+    INTERNAL_CODE: 'KEEP:2,2'
+    PASSWORD: REDACT
+    OTP: REDACT
+    SESSION_ID: REDACT
+    COOKIE: REDACT
+    AUTH_HEADER: REDACT
+    BASIC_AUTH: REDACT
+    BEARER_TOKEN: REDACT
+    JWT: REDACT
+    REFRESH_TOKEN: REDACT
+    RESET_TOKEN: REDACT
+    SSH_PRIVATE_KEY: REDACT
+    PEM_PRIVATE_KEY: REDACT
+    API_KEY: REDACT
+    CLIENT_SECRET: REDACT
+    CERTIFICATE: REDACT
+    PUBLIC_CERTIFICATE: DETECT_ONLY
+    SERVICE_TOKEN: REDACT
+    IPV4: ALL
+    IPV6: ALL
+    MAC: ALL
+    INTERNAL_HOST: ALL
+    INTERNAL_URL: ALL
+    JDBC_URL: ALL
+    DB_CREDENTIAL: REDACT
+    URI_USERINFO: REDACT
+    CONNECTION_STRING: REDACT
+    FILE_PATH: ALL
+    RELIGION: ALL
+    BELIEF: ALL
+    IDEOLOGY: ALL
+    POLITICAL_OPINION: ALL
+    PARTY_MEMBERSHIP: ALL
+    UNION_MEMBERSHIP: ALL
+    HEALTH_INFO: ALL
+    DISEASE: ALL
+    INJURY: ALL
+    DISABILITY: ALL
+    MENTAL_HEALTH: ALL
+    MEDICATION: ALL
+    PRESCRIPTION: ALL
+    MEDICAL_HISTORY: ALL
+    SEX_LIFE: ALL
+    SEXUAL_ORIENTATION: ALL
+    GENETIC_INFO: ALL
+    CRIMINAL_HISTORY: ALL
+    BIOMETRIC_ID: ALL
+    RACE: ALL
+    ETHNICITY: ALL
+    PATIENT_ID: ALL
+    MEDICAL_RECORD_ID: ALL
+    DIAGNOSIS_CODE: ALL
+    CREDIT_SCORE: ALL
+    CREDIT_GRADE: ALL
+    CREDIT_HISTORY: ALL
+    DELINQUENCY: ALL
+    DEFAULT: ALL
+    DEBT: ALL
+    LOAN_AMOUNT: ALL
+    LOAN_BALANCE: ALL
+    INTEREST_RATE: ALL
+    REPAYMENT: ALL
+    DEPOSIT: ALL
+    WITHDRAWAL: ALL
+    REMITTANCE: ALL
+    PAYMENT: ALL
+    BALANCE: ALL
+    TRANSACTION_HISTORY: ALL
+    INCOME: ALL
+    SALARY: ALL
+    PAYROLL: ALL
+    ASSET: ALL
+    TAX_INFO: ALL
+    INSURANCE_POLICY: ALL
+    INSURANCE_PREMIUM: ALL
+    INSURANCE_CLAIM: ALL
+    INSURANCE_BENEFIT: ALL
+    GUARANTEE: ALL
+    COLLATERAL: ALL
+    CREDIT_LIMIT: ALL
+    CREDIT_INQUIRY: ALL
+    CI: ALL
+    DI: ALL
+    IDV_ID: ALL
+    FAMILY_INFO: ALL
+    LEGAL_GUARDIAN: ALL
+    MINOR_INFO: ALL
+    WORKPLACE: ALL
+    JOB_POSITION: ALL
+    EDUCATION: ALL
+    SCHOOL: ALL
+    STUDENT_ID: 'KEEP:2,2'
+    DEVICE_ID: ALL
+    ADVERTISING_ID: ALL
+    PSEUDONYM_ID: ALL
+    ALT_CUSTOMER_ID: 'KEEP:2,2'
+    USAGE_HISTORY: ALL
+
+  # 보호 단계에서 제외할 내장 규칙 ID(비필수 유형만, 탐지 결과는 유지)
+  excludeRules: []
+
+  # 끌 내장 그룹(NUMBER, TOKEN, SYSTEM, FIELD, KOREAN) 또는 등록한 강제 규칙 그룹(rules[].group). 정규식 캡처 그룹 제외, 필수 규칙 유지
+  disableRuleGroups: []
+
+  # ID별 내장 규칙 설정(필수 규칙은 비활성화할 수 없음)
+  #   - id: PHONE_MOBILE.pattern
+  #     enabled: false
+  ruleOverrides: []
+
+# 보호 실행 옵션
+protect:
+
+  # 검사하지 못한 구간을 안전 표식으로 대체(끄면 원문이 남을 수 있음)
+  failClosed: true
+
+  # 보호 후 남은 개인정보 재검사
+  recheck: true
+
+# 사용자 자동 탐지 패턴(id별 병합, remove: true로 삭제)
+#   - id: MEMBER_NO
+#     type: MEMBER_NO
+#     pattern: 'M-\d{8}'
+#     context: [회원]
+patterns: []
+
+# 강제 탐지 규칙(자동 탐지와 독립, id별 병합)
+#   - id: HDR_NO
+#     type: CUSTOMER_ID
+#     anchor: HDR
+#     steps:
+#       - expectClass: DIGIT
+#         count: 2
+#       - expect: X
+#       - target: 6
+#         class: DIGIT
+rules: []
+
+# 사용자 사전(탐지 후보 또는 문맥 보조)
+#   - id: MEMBER_CODES
+#     type: MEMBER_ID
+#     entries: [DEMO-CODE]
+#     purpose: CANDIDATE
+dictionaries: []
+
+# 고정폭 전문 레이아웃
+#   - id: DEMO_RECORD
+#     recordLength: 12
+#     selector:
+#       prefix: 'DEMO'
+#     fields:
+#       - id: MEMBER
+#         start: 5
+#         length: 8
+#         type: MEMBER_ID
+layouts: []
+
+# 현재 적용할 사용자 프로파일 ID
+# activeProfile:
+
+# 사용자 업무 프로파일
+#   - id: DEMO_FINANCE
+#     extends: FINANCE
+#     overrides:
+#       detection:
+#         contextBefore: 32
+profiles: []
+
+# 업무 범위별 정책(신뢰된 호출자 범위 정보가 모든 조건과 일치하면 policy 오버레이 적용, 필수 보호층 유지)
+#   - id: PRIVATE_LOGS
+#     logger: com.example.billing
+#     policy:
+#       formats:
+#         EMAIL: ALL
+scopes: []
+
+# 키 파일 위치(키 원문은 설정에 넣지 않음, 상대 경로는 설정 파일 기준)
+keys:
+
+  # HMAC 가명 키
+  hmac:
+
+    # 키 ID
+    # id:
+
+    # 키 파일
+    # file:
+
+  # 암호화 키(같은 키로 복호화 가능)
+  encryption:
+
+    # 키 ID
+    # id:
+
+    # 키 파일
+    # file:
+
+  # 복호화 전용 키(키 교체 후 이전 봉투용)
+  decryption: []
+
+# 관리 설정 백업 보존 정책(CLI 운영 설정 전용, MIG-06/104)
+backup:
+
+  # 보존할 최대 백업 개수(가장 최근 백업부터 유지) (1..1000)
+  keep: 20
+
+  # 백업 보존 기간(일, 0=기간 제한 없음). 기간이 지난 백업은 다음 저장·백업 때 삭제하되 가장 최근 백업 1개는 유지 (0..3650)
+  retentionDays: 0
+
+# Java Agent(WAS 로그 자동 보호) 전용 설정(CLI·Agent 운영 설정 전용, 독립 Java API는 사용하지 않음)
+agent:
+
+  # WAS 로그 자동 보호 사용(false면 연동을 설치하지 않고 상태를 DISABLED로 기록)
+  enabled: true
+
+  # 필수 보호 연동(JUL 출력 시작부 등)을 확보하지 못하면 JVM 시작을 거부(JVM 옵션 required=true로도 켤 수 있음)
+  required: false
+
+  # 명시 연결한 관리 홈(home=)의 검증된 변경을 재시작 없이 적용(끄면 재시작 또는 config reload 요청 시 적용)
+  hotReload: true
+
+  # 설정 변경 확인 및 로깅 재구성 보조 점검 주기(밀리초) (100..60000)
+  pollMillis: 500
+
+  # 동시 일반 로그 보호 작업 한도(0=제한 없음). 초과 시 overloadAction 적용, 재시작 적용 (0..1024)
+  maxConcurrentProtections: 0
+
+  # 동시 한도 초과 시 안전 표식 또는 일반 자동 탐지만 일시 생략(필수·강제 보호 유지), 재시작 적용 [MARKER, MANDATORY_ONLY]
+  overloadAction: MARKER
+
+  # MANDATORY_ONLY 동시 처리 한도. 초과 시 안전 표식, 재시작 적용 (1..1024)
+  maxConcurrentFallbacks: 1
+
+  # Tomcat AccessLogValve 자동 보호 시도(검증된 Tomcat 빌드만 변환, 그 밖에는 UNSUPPORTED 표시)
+  accessLog: true
+
+  # System.out/err 직접 출력 보호(선택 사항, 켜면 모든 표준 출력을 줄 단위로 보호하므로 처리 비용이 늘어남)
+  stdio: false
+
+  # 운영 통계(유형·규칙·정책 revision·오류별 건수, 원문·고객 식별값 없음) 집계, 재시작 적용
+  statistics: true
+
+  # 통계 표본 간격(N이면 보호 이벤트 N개 중 1개를 집계, 1=전체), 재시작 적용 (1..1000)
+  statisticsSampling: 1

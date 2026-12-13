@@ -1,0 +1,16 @@
+# DEMO로 시작하는 12 code point 전문
+layouts:
+  - id: DEMO_RECORD
+    charset: UTF-8
+    offsetUnit: CODE_POINT
+    recordLength: 12
+    selector:
+      prefix: DEMO
+    fields:
+      - id: MEMBER
+        start: 5 # 1-based: DEMO 뒤 첫 문자
+        length: 8 # 보호할 필드의 길이
+        type: MEMBER_ID
+        action: MASK
+        format: 'ALL;SEPARATORS:MASK'
+        padding: '*'
