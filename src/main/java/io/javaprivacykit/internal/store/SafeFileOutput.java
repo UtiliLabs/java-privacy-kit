@@ -46,8 +46,54 @@ public final class SafeFileOutput implements AutoCloseable {
     private final BasicFileAttributes tempAttributes;
     private boolean moved;
 
+    /**
+     * Windows TEMP 등에 포함된 8.3 디렉터리 이름만 긴 이름으로 고정한다.
+     * 링크를 따라 실제 목적지로 치환하지 않는다. 출력 파일 자체와 미생성 경로는 원래 이름을 유지한다.
+     */
+    private static Path expandParent(Path target) throws IOException {
+        Path parent = target.getParent();
+        return parent == null ? target : expandDirectory(parent).resolve(target.getFileName());
+    }
+
+    /** 디렉터리 출력이면 마지막 요소도 입력 트리와 비교하기 전에 확인한다. */
+    public static Path outputPath(Path target) throws IOException {
+        return Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)
+                ? expandDirectory(target) : expandParent(target);
+    }
+
+    private static Path expandDirectory(Path parent) throws IOException {
+        if (!"\\".equals(parent.getFileSystem().getSeparator())
+                || parent.toString().indexOf('~') < 0) {
+            return parent;
+        }
+        Path expanded = parent.getRoot();
+        for (Path component : parent) {
+            Path path = expanded.resolve(component);
+            if (component.toString().indexOf('~') >= 0) {
+                BasicFileAttributes original;
+                try {
+                    original = attributes(path);
+                } catch (NoSuchFileException absent) {
+                    return path.getNameCount() == parent.getNameCount() ? path
+                            : path.resolve(parent.subpath(path.getNameCount(), parent.getNameCount()));
+                }
+                Path longPath = path.toRealPath(LinkOption.NOFOLLOW_LINKS);
+                // 동일 부모의 동일 디렉터리임을 확인한 뒤 기존 전체 경로 검사와 게시 직전 검사를 그대로 수행한다.
+                if (!original.isDirectory() || original.isSymbolicLink() || original.isOther()
+                        || !expanded.equals(longPath.getParent()) || !Files.isSameFile(path, longPath)
+                        || !sameIdentity(original, attributes(longPath))) {
+                    throw unsafe();
+                }
+                path = longPath;
+            }
+            expanded = path;
+        }
+        return expanded;
+    }
+
     /** 경로 요소를 링크 없이 확인한다. dry-run과 대상 확인에 사용하며 파일을 생성하지 않는다. */
     public static void check(Path source, Path inputTree, Path target) throws IOException {
+        target = expandParent(target);
         validateParents(target.getParent(), inputTree, false);
         checkLeaf(source, inputTree, target);
     }
@@ -91,6 +137,7 @@ public final class SafeFileOutput implements AutoCloseable {
     /** CLI 사용자 출력은 별도의 입력 파일 및 관리 저장소에도 기록할 수 없다. */
     public SafeFileOutput(Path source, Path inputTree, Path target, boolean overwrite, boolean createParents,
                           Path protectedDirectory, Path... protectedFiles) throws IOException {
+        target = expandParent(target);
         this.source = source;
         this.inputTree = inputTree;
         this.target = target;
@@ -292,7 +339,8 @@ public final class SafeFileOutput implements AutoCloseable {
 
     /** 원본 파일과 관리 저장소의 경계, 실행 JAR 및 하드 링크를 확인한다. */
     public static void checkProtected(Path target, Path directory, Path... sources) throws IOException {
-        if (directory != null && (target.startsWith(directory)
+        target = expandParent(target);
+        if (directory != null && (target.startsWith(expandParent(directory))
                 || Files.isDirectory(directory) && target.startsWith(directory.toRealPath()))) {
             throw unsafe();
         }
@@ -302,7 +350,7 @@ public final class SafeFileOutput implements AutoCloseable {
             if (source == null) {
                 continue;
             }
-            Path normalized = source.toAbsolutePath().normalize();
+            Path normalized = expandParent(source.toAbsolutePath().normalize());
             if (Files.isDirectory(normalized, LinkOption.NOFOLLOW_LINKS)) {
                 // 보호 디렉터리(관리 저장소 등): 별칭·링크를 따라간 실제 경로까지 그 안에는 쓰지 않는다.
                 if (absolute.startsWith(normalized) || realParentWithin(absolute, normalized.toRealPath())) {

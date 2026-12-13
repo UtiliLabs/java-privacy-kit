@@ -614,7 +614,13 @@ public final class FileProtection {
         } catch (IOException e) {
             throw new PrivacyKitException(ErrorCode.IO_FAILED, "cannot resolve input path");
         }
-        Path out = output.toAbsolutePath().normalize();
+        // 입력은 이미 긴 실제 경로다. 순회 시작 전부터 출력의 8.3 상위 경로도 같은 기준으로 비교한다.
+        Path out;
+        try {
+            out = SafeFileOutput.outputPath(output.toAbsolutePath().normalize());
+        } catch (IOException e) {
+            throw new PrivacyKitException(ErrorCode.IO_FAILED, "cannot resolve output path");
+        }
         FileProtection p = new FileProtection(kit, o);
         if (Files.isDirectory(in, LinkOption.NOFOLLOW_LINKS)) {
             if (out.equals(in) || out.startsWith(in)) {

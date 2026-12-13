@@ -626,7 +626,8 @@ final class RuleSuggestCommand {
                 return null;
             }
         }
-        String safe = windows ? "[\\p{L}\\p{N}_.:/\\\\ -]+" : "[\\p{L}\\p{N}_.:/ -]+";
+        // Windows 8.3 디렉터리의 물결표는 일반 문자다. 공백이 있는 경로도 기존 큰따옴표 형식을 유지한다.
+        String safe = windows ? "[\\p{L}\\p{N}_.:/\\\\~ -]+" : "[\\p{L}\\p{N}_.:/ -]+";
         if (path.matches(safe)) {
             return path.indexOf(' ') < 0 ? path : "\"" + path + "\"";
         }

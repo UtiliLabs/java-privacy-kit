@@ -5,6 +5,13 @@
 gradlew text eol=lf
 *.sh    text eol=lf
 
+# 기본 설정·스키마·검증 데이터는 Windows 체크아웃에서도 원본 바이트를 유지한다.
+*.yml        text eol=lf
+*.json       text eol=lf
+*.properties text eol=lf
+*.tsv        text eol=lf
+src/test/resources/**/*.log text eol=lf
+
 # Windows 전용 스크립트는 CRLF
 *.bat   text eol=crlf
 *.cmd   text eol=crlf
