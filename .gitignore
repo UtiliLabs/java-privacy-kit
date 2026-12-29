@@ -1,6 +1,4 @@
 # Temporary development instructions (never commit)
-/REQUIREMENTS.md
-/DESIGN.md
 
 # Gradle and Java build outputs
 .gradle/
@@ -50,6 +48,4 @@ Thumbs.db
 !gradle/wrapper/gradle-wrapper.jar
 
 # Local development and QA evidence (not product sources)
-/internal/
 
-/AGENTS.md
