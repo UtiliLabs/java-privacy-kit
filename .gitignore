@@ -51,3 +51,5 @@ Thumbs.db
 
 # Local development and QA evidence (not product sources)
 /internal/
+
+/AGENTS.md
